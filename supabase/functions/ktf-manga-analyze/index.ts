@@ -3,6 +3,7 @@ import { withSupabase } from 'npm:@supabase/server@^1'
 const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-6-luna'
 const OCR_PROMPT = `You are a meticulous Japanese manga text transcription specialist. Inspect the ENTIRE page, including small and faint writing. Read systematically from the top-right to bottom-left in Japanese manga reading order, checking each panel, every speech bubble, narration box, aside, and standalone line of spoken dialogue. Do a second careful visual scan before finalizing to ensure no text balloon was accidentally skipped. Transcribe all legible Japanese printed text EXACTLY as drawn, respecting kanji, kana, punctuation and line breaks when meaningful. A separate bubble must become a separate segment even if it is very short, and a multi-line bubble remains a single segment. Never add a separate segment that simply concatenates two or more already transcribed speech bubbles. Consider tiny peripheral bubbles as well as prominent ones. Do not omit a readable bubble merely because it is short, looks unimportant, or overlaps a drawing. Furigana can help identify words but must not be transcribed independently. Ignore decorative sound effects unless unmistakably spoken. Do not translate, romanize, infer obscured characters or generate images. For EACH transcribed bubble, provide a tight approximate bounding rectangle covering the actual written text: [top,left,bottom,right], measured against the entire image and normalized to integer coordinates 0..1000. Top and bottom refer to vertical location; left and right to horizontal location. This is required whenever the text is visibly localized, including tiny balloons and vertical lines. Example for a bubble in the upper right: {"japanese":"こんにちは","bbox":[90,690,230,920]}. Use bbox:null ONLY if the text position is genuinely impossible to determine. Return only a JSON object: {"segments":[{"japanese":"exact text","bbox":[90,690,230,920]}]}. If absolutely no text is readable return {"segments":[]}. Never fabricate text to increase the segment count.`
 const OCR_REVIEW_PROMPT = `You are a second-pass Japanese manga OCR auditor. You will be shown an image and a JSON list of dialogues that the first pass already transcribed. Your ONLY task is to find legible text bubbles, narration or spoken dialogue which are genuinely ABSENT from that list. Scan every panel and edge of the entire image, including small vertical text. Compare visually with the existing transcriptions and do NOT repeat an existing bubble, do NOT propose mere punctuation variants, do NOT infer unreadable words, and do NOT invent additional dialogue. Return a JSON object ONLY, with missing bubbles as {"segments":[{"japanese":"exact missing Japanese text","bbox":null}]}. If nothing was missed return {"segments":[]}. For each genuinely missing bubble, return its tight bounding rectangle as [top,left,bottom,right] with integers 0..1000 relative to the entire image. Use null only if the location cannot be estimated.`
+const OCR_LOCATE_PROMPT = `You locate already-transcribed Japanese manga text on an image. You will receive a numbered list of exact transcriptions from this same page. For EVERY supplied entry, find that text visually and return its tight bounding rectangle as [top,left,bottom,right], using integer coordinates 0..1000 relative to the entire image. Preserve each index exactly. Do not transcribe new text, translate, merge entries or omit entries. Return JSON only: {"segments":[{"index":0,"bbox":[90,690,230,920]}]}. Use bbox:null only when that specific text truly cannot be located.`
 const EXPLAIN_PROMPT = `You are a careful Japanese reading tutor. You will receive an array of numbered manga dialogue transcriptions, not an image. For EACH entry, return exactly the same index and explain ONLY its given Japanese text. Provide: complete hiragana/katakana reading, Hepburn romaji, a natural English sentence translation, up to 12 useful vocabulary/particle entries with surface form, kana reading, romaji and English meaning, and up to 12 kanji with core English meaning, contextual reading where linguistically separable, and a brief note. For irregular jukujikun, do not invent per-kanji phonetics: use "part of whole word". Japanese proper names can be ambiguous: avoid unjustified certainty. Do not alter the supplied dialogue or invent missing words. Preserve indices. Return JSON only: {"segments":[{"index":0,"reading":"...","romaji":"...","english":"...","words":[{"surface":"...","reading":"...","romaji":"...","meaning":"..."}],"kanji":[{"character":"...","meaning":"...","reading_here":"...","note":"..."}]}]}.`
 
 const str = (value: unknown, max = 700) => typeof value === 'string' ? value.trim().slice(0, max) : ''
@@ -38,8 +39,8 @@ function normalizeExplanation(value: unknown) {
 function normalizeOCRSegments(value: unknown) {
   return list(object(value).segments).slice(0, 55).map(row => {
     const raw = object(row)
-    const b = list(raw.bbox)
-    const bbox = b.length === 4 && b.every(n => typeof n === 'number' && n >= 0 && n <= 1000) && Number(b[2]) > Number(b[0]) && Number(b[3]) > Number(b[1]) ? b as number[] : null
+    const b = list(raw.bbox).map(Number)
+    const bbox = b.length === 4 && b.every(n => Number.isFinite(n) && n >= 0 && n <= 1000) && b[2] > b[0] && b[3] > b[1] ? b : null
     return { japanese: str(raw.japanese, 500), reading: '', romaji: '', english: '', words: [], kanji: [], bbox }
   }).filter(row => row.japanese)
 }
@@ -101,13 +102,13 @@ class OpenAIFailure extends Error {
   }
 }
 
-async function callOpenAI(key: string, stage: 'ocr' | 'ocr-review' | 'explain', content: unknown[]) {
+async function callOpenAI(key: string, stage: 'ocr' | 'ocr-review' | 'ocr-locate' | 'explain', content: unknown[]) {
   const requestBody = {
     model: stage === 'explain' ? MODEL : (Deno.env.get('OPENAI_OCR_MODEL') || MODEL),
     store: false,
     reasoning: { effort: 'low' },
     max_output_tokens: stage === 'explain' ? 8192 : 4096,
-    instructions: stage === 'ocr' ? OCR_PROMPT : stage === 'ocr-review' ? OCR_REVIEW_PROMPT : EXPLAIN_PROMPT,
+    instructions: stage === 'ocr' ? OCR_PROMPT : stage === 'ocr-review' ? OCR_REVIEW_PROMPT : stage === 'ocr-locate' ? OCR_LOCATE_PROMPT : EXPLAIN_PROMPT,
     input: [{ role: 'user', content }],
     text: { format: { type: 'json_object' } }
   }
@@ -214,6 +215,23 @@ export default {
           image
         ])
         let results = dedupeOCR(normalizeOCRSegments(output))
+        const missingLocations=results.map((row,index)=>({row,index})).filter(entry=>!entry.row.bbox)
+        if(missingLocations.length){
+          try{
+            const located=await callOpenAI(key,'ocr-locate',[
+              {type:'input_text',text:`Locate every supplied transcription on this page. Preserve indices and return only bounding rectangles.\n\nTranscriptions:\n${JSON.stringify(missingLocations.map(entry=>({index:entry.index,japanese:entry.row.japanese})))}`},
+              image
+            ])
+            for(const raw of list(object(located).segments)){
+              const entry=object(raw)
+              const index=Number(entry.index)
+              const box=list(entry.bbox).map(Number)
+              if(Number.isInteger(index)&&results[index]&&!results[index].bbox&&box.length===4&&box.every(n=>Number.isFinite(n)&&n>=0&&n<=1000)&&box[2]>box[0]&&box[3]>box[1])results[index].bbox=box
+            }
+          }catch(error){
+            console.warn('ktf-manga: OCR location repair skipped',String(error).slice(0,180))
+          }
+        }
         let addedByReview = 0
         let reviewSucceeded = false
         if (thorough) {

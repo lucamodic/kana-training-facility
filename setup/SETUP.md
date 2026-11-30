@@ -2,7 +2,7 @@
 
 ## Before deploying
 
-1. In your Supabase project, open **SQL Editor** and run `supabase-schema.sql` once. This creates an append-only event table with row-level security for each signed-in user.
+1. In your Supabase project, open **SQL Editor** and run `supabase-schema.sql`. Besides progress events, it creates the private Manga Reader tables, Storage bucket and per-user RLS policies. Run the updated file again when upgrading an existing installation.
 2. In **Authentication → Providers → Google**, verify Google is enabled and its Client ID and Client Secret are stored there, never in GitHub.
 3. In **Authentication → URL Configuration**, set **Site URL** to `https://lucamodic.github.io/kana-training-facility/` and add the same URL under **Redirect URLs**.
 4. In Google Cloud OAuth **Authorized redirect URIs**, use `https://nkxmsnytchfyjozmqpeg.supabase.co/auth/v1/callback` (not the GitHub Pages URL). If Google OAuth is still in *Testing*, add each test account.
@@ -24,6 +24,7 @@ There are six exams. The generator chooses 25–30 questions from larger skill-s
 - Selected characters and settings are recorded as saved snapshots, with newest-snapshot behavior on sync. On first sign-in to a device, local selections are merged into the cloud selections; this may re-add an old selection, but never deletes exam history.
 - Local tests performed before login are attached to the account on first login.
 - Sessions and settings do not sync while the site is closed. Open both devices online to transfer recent changes.
+- Manga OCR, text regions and chapter metadata sync through private per-user tables. Compressed page images sync through the private `ktf-manga-pages` Storage bucket. Use **My Progress → Sync manga** once on the original device to migrate an existing local library.
 - The Google login library loads on demand from a CDN when online. If blocked, offline lessons still work; login will report an error.
 - If the cloud has no table yet, login may succeed but sync reports an error until the schema has been applied.
 - Device-specific privacy: stored offline records are not encrypted. Don't use shared devices for sensitive personal data.

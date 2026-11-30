@@ -11,7 +11,7 @@ const serverJs = ts.transpileModule(serverSource, {compilerOptions:{module:ts.Mo
 const ocrSample = {segments:[{japanese:'おはよう',bbox:[0,0,100,100]}]};
 const explainSample = {segments:[{index:0,reading:'おはよう',romaji:'ohayou',english:'Good morning',words:[],kanji:[]}]};
 
-function serverScenario({email='owner@example.com',id='owner-uid',jwtId=id,allowedEmail='owner@example.com',allowedId='owner-uid',configured=true,reviewSegments=null,ocrSegments=ocrSample,ocrModel=null}={}) {
+function serverScenario({email='owner@example.com',id='owner-uid',jwtId=id,allowedEmail='owner@example.com',allowedId='owner-uid',configured=true,reviewSegments=null,locateSegments=null,ocrSegments=ocrSample,ocrModel=null}={}) {
   const env = new Map([
     ['KTF_AI_ALLOWED_EMAIL',configured?allowedEmail:undefined],
     ['KTF_AI_ALLOWED_USER_ID',configured?allowedId:undefined],
@@ -33,7 +33,9 @@ function serverScenario({email='owner@example.com',id='owner-uid',jwtId=id,allow
     withSupabase:(_options,fn)=>fn,
     fetch:async (url,options)=>{
       apiCalls.push({url,options,body:JSON.parse(options.body)});
-      const data = reviewSegments!==null && options.body.includes('second-pass Japanese manga OCR auditor') ? {segments:reviewSegments} : options.body.includes('input_image')?ocrSegments:explainSample;
+      const data = reviewSegments!==null && options.body.includes('second-pass Japanese manga OCR auditor') ? {segments:reviewSegments} :
+        locateSegments!==null && options.body.includes('locate already-transcribed Japanese manga text') ? {segments:locateSegments} :
+        options.body.includes('input_image')?ocrSegments:explainSample;
       return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]});
     }
   };
@@ -99,6 +101,16 @@ test('authorized image request sends jpeg input_image',async()=>{
   assert.equal(s.apiCalls[0].body.input[0].content[0].type,'input_text');
   assert.match(s.apiCalls[0].body.input[0].content[0].text,/json/i);
   assert.equal(s.apiCalls[0].body.input[0].content[1].type,'input_image');
+});
+
+test('image analysis automatically repairs missing text rectangles on every page',async()=>{
+  const s=serverScenario({ocrSegments:{segments:[{japanese:'縦書き',bbox:null}]},locateSegments:[{index:0,bbox:[120,700,520,840]}]});
+  const response=await s.call('POST',{mode:'image',mimeType:'image/jpeg',imageData:'A'.repeat(100)});
+  assert.equal(response.status,200);
+  const body=await response.json();
+  assert.deepEqual(body.segments[0].bbox,[120,700,520,840]);
+  assert.equal(s.apiCalls.length,2);
+  assert.match(s.apiCalls[1].body.instructions,/locate already-transcribed/i);
 });
 
 test('frontend hides reader for guests and other users and reveals it for owner',async()=>{

@@ -1,11 +1,16 @@
-# Kana Training Facility v31.9
+# Kana Training Facility v32.0
 
-### Cambios de v31.9
+### Cambios de v32.0
+
+- Manga Reader sincroniza páginas, OCR, explicaciones, recuadros y capítulos con Supabase; las imágenes comprimidas se guardan en Storage privado.
+- El botón **Sync manga** de Mi progreso migra la biblioteca local existente sin volver a analizar las páginas.
+- Las páginas nuevas se sincronizan automáticamente y el OCR reintenta localizar cualquier texto que llegue sin recuadro.
+- Diseño móvil reforzado para los controles del lector y la sincronización.
 
 - Navegación principal visible antes de los controles de sesión en tablet y móvil.
 - Encabezado, pestañas y grupos de botones reorganizados para evitar cortes y solapamientos entre 320 px y escritorio.
 - Filtros de Custom y Gramática adaptados a dos filas cuando el espacio es reducido.
-- Recursos y caché PWA actualizados a 31.9.
+- Recursos y caché PWA actualizados a 32.0.
 
 ### Cambios de v31.8
 

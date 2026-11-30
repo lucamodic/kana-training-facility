@@ -189,7 +189,43 @@
     });
   }
 
+  async function mergeCloudLibrary(owner, data) {
+    const db = await open();
+    const remotePages = Array.isArray(data?.pages) ? data.pages : [];
+    const remoteChapters = Array.isArray(data?.chapters) ? data.chapters : [];
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(['pages','chapters'],'readwrite');
+      let changed = 0;
+      tx.oncomplete = () => resolve(changed);
+      tx.onerror = tx.onabort = () => reject(tx.error || Error('Cloud manga merge failed'));
+      const pagesStore = tx.objectStore('pages');
+      for (const record of remotePages) {
+        if (!record?.hash || !record.imageBlob || !Array.isArray(record.items)) continue;
+        const key = ownerKey(owner,record.hash);
+        const request = pagesStore.get(key);
+        request.onsuccess = () => {
+          const local = request.result;
+          if (local && Number(local.updatedAt || 0) >= Number(record.updatedAt || 0)) return;
+          pagesStore.put({...record,key,owner,ocrVersion:OCR_VERSION,explainVersion:EXPLAIN_VERSION});
+          changed++;
+        };
+      }
+      const chaptersStore = tx.objectStore('chapters');
+      for (const record of remoteChapters) {
+        if (!record?.id || !Array.isArray(record.pages)) continue;
+        const key = chapterKey(owner,record.id);
+        const request = chaptersStore.get(key);
+        request.onsuccess = () => {
+          const local = request.result;
+          if (local && Number(local.updatedAt || 0) >= Number(record.updatedAt || 0)) return;
+          chaptersStore.put({...record,key,owner});
+          changed++;
+        };
+      }
+    });
+  }
+
   window.KTFMangaCache = { OCR_VERSION, EXPLAIN_VERSION, fileHash, textHash, read, save, list, remove, clear, readText, saveText,
     listChapters, readChapter, saveChapter, renameChapter, addPageToChapter, removePageFromChapter, reorderChapter, removeChapter,
-    savePosition,exportLibrary,importLibrary,validateBackup };
+    savePosition,exportLibrary,importLibrary,validateBackup,mergeCloudLibrary };
 })();

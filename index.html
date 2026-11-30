@@ -13,23 +13,23 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kana Training">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=31.9">
-  <script src="./romaji.js?v=31.9" defer></script>
-  <script src="./meaning.js?v=31.9" defer></script>
-  <script src="./study-ui.js?v=31.9" defer></script>
-  <script src="./app.js?v=31.9" defer></script>
-  <script src="./study-clock.js?v=31.9" defer></script>
-  <script src="./config.js?v=31.9" defer></script>
-  <script src="./cloud-sync.js?v=31.9" defer></script>
-  <script src="./learning-progress.js?v=31.9" defer></script>
-  <script src="./manga-cache.js?v=31.9" defer></script>
-  <script src="./manga-reader.js?v=31.9" defer></script>
-  <script src="./custom-collection.js?v=31.9" defer></script>
-  <script src="./custom-json.js?v=31.9" defer></script>
-  <script src="./grammar-data.js?v=31.9" defer></script>
-  <script src="./grammar.js?v=31.9" defer></script>
-  <script src="./review-scheduler.js?v=31.9" defer></script>
-  <script src="./spaced-review.js?v=31.9" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=32.0">
+  <script src="./romaji.js?v=32.0" defer></script>
+  <script src="./meaning.js?v=32.0" defer></script>
+  <script src="./study-ui.js?v=32.0" defer></script>
+  <script src="./app.js?v=32.0" defer></script>
+  <script src="./study-clock.js?v=32.0" defer></script>
+  <script src="./config.js?v=32.0" defer></script>
+  <script src="./cloud-sync.js?v=32.0" defer></script>
+  <script src="./learning-progress.js?v=32.0" defer></script>
+  <script src="./manga-cache.js?v=32.0" defer></script>
+  <script src="./manga-reader.js?v=32.0" defer></script>
+  <script src="./custom-collection.js?v=32.0" defer></script>
+  <script src="./custom-json.js?v=32.0" defer></script>
+  <script src="./grammar-data.js?v=32.0" defer></script>
+  <script src="./grammar.js?v=32.0" defer></script>
+  <script src="./review-scheduler.js?v=32.0" defer></script>
+  <script src="./spaced-review.js?v=32.0" defer></script>
 </head>
 <body>
   <header class="top">
@@ -303,7 +303,7 @@
         <div class="manga-manage-heading"><span class="eyebrow" id="mangaLibraryTitle">MANGA LIBRARY</span><button type="button" id="mangaContinue" class="button-primary" hidden>Continue reading →</button></div>
       <div class="manga-header"><div><span class="eyebrow">✦ JAPANESE READING STUDIO</span><h2 id="mangaTitle">Manga Reader</h2><p class="subtle" id="mangaIntro">Read real Japanese pages at your own pace</p></div><div class="manga-header-deco" lang="ja">読</div></div>
       <div class="manga-upload" id="mangaDrop">
-        <div class="manga-upload-intro"><span class="manga-upload-symbol" aria-hidden="true">▣</span><div><strong id="mangaChooseLabel">Add manga pages</strong><p class="subtle" id="mangaPrivacy">Analyzed pages are saved locally in your browser.</p></div></div>
+        <div class="manga-upload-intro"><span class="manga-upload-symbol" aria-hidden="true">▣</span><div><strong id="mangaChooseLabel">Add manga pages</strong><p class="subtle" id="mangaPrivacy">Analyzed pages are saved offline and synced privately.</p></div></div>
         <div class="manga-chapter-form" id="mangaChapterForm">
           <label for="mangaSeriesName"><span id="mangaSeriesLabel">Manga</span><input id="mangaSeriesName" type="text" maxlength="120" placeholder="Nombre del manga" autocomplete="off"></label>
           <label for="mangaChapterName"><span id="mangaChapterLabel">Capítulo</span><input id="mangaChapterName" type="text" maxlength="80" placeholder="Capítulo #1" autocomplete="off"></label>
@@ -314,7 +314,7 @@
       <div class="manga-backup-actions"><button type="button" class="mini-button" id="mangaExportLibrary">Export library</button><button type="button" class="mini-button" id="mangaImportLibrary">Import library</button><input type="file" id="mangaImportFile" accept="application/json,.json" hidden></div><div class="manga-library-toolbar"><button type="button" class="button-secondary" id="mangaLibraryToggle" aria-controls="mangaHistoryPanel" aria-expanded="false">Ver mangas analizados</button><span id="mangaActiveChapter" class="manga-active-chapter" hidden></span></div>
       <div class="manga-history-panel" id="mangaHistoryPanel" hidden>
         <div class="manga-history-head"><strong id="mangaHistoryHeading">Mis mangas y capítulos</strong><button type="button" class="button-secondary" id="mangaHistoryClear">Borrar historial local</button></div>
-        <p class="manga-privacy-subtle" id="mangaHistoryHelp">Saved on this device only; open any analyzed page without uploading it again.</p>
+        <p class="manga-privacy-subtle" id="mangaHistoryHelp">Saved offline and in your private cloud library; reopen pages without analyzing again.</p>
         <div id="mangaHistoryList" class="manga-history-list"></div>
       </div>
       </div>
@@ -410,7 +410,7 @@
       </div>
     </section>
   </main>
-  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v31.9</span></footer>
+  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v32.0</span></footer>
   <aside id="updateNotice" class="pwa-update-notice" role="status" aria-live="polite" aria-atomic="true" hidden>
     <span class="pwa-update-symbol" aria-hidden="true">✦</span>
     <div class="pwa-update-copy">
@@ -428,7 +428,7 @@
     <div class="review-dialog-head"><div><span class="eyebrow">✦ LEARNING PROGRESS</span><h2 id="progressTitle">Learning Progress</h2></div><button type="button" class="mini-button" id="progressClose" aria-label="Close">✕</button></div>
     <div class="progress-dialog-scroll">
       <p class="subtle" id="progressIntro"></p>
-      <div class="progress-account-card"><div class="progress-identity"><span class="eyebrow" id="progressAccountTitle">Cloud sync</span><strong id="progressUser">Studying as a guest</strong><small id="progressStatus">Saved locally</small></div><div class="progress-auth-actions"><button class="button-primary" type="button" id="progressLogin">Continue with Google</button><button class="button-secondary" type="button" id="progressNicknameEdit" hidden>Edit nickname</button><button class="button-secondary" type="button" id="progressSync" hidden>Sync now</button></div></div>
+      <div class="progress-account-card"><div class="progress-identity"><span class="eyebrow" id="progressAccountTitle">Cloud sync</span><strong id="progressUser">Studying as a guest</strong><small id="progressStatus">Saved locally</small></div><div class="progress-auth-actions"><button class="button-primary" type="button" id="progressLogin">Continue with Google</button><button class="button-secondary" type="button" id="progressNicknameEdit" hidden>Edit nickname</button><button class="button-secondary" type="button" id="progressSync" hidden>Sync now</button><button class="button-secondary" type="button" id="progressMangaSync" hidden>Sync manga</button></div></div>
       <form id="progressNicknameForm" class="progress-nickname-form" hidden><label id="progressNicknameLabel" for="progressNicknameInput">Your nickname</label><div class="progress-nickname-fields"><input id="progressNicknameInput" type="text" minlength="2" maxlength="64" autocomplete="nickname" placeholder="Choose a nickname" required><button class="button-primary" type="submit" id="progressNicknameSave">Save nickname</button><button class="button-secondary" type="button" id="progressNicknameCancel">Cancel</button></div><small id="progressNicknameHint">2–32 characters. Saved offline and synced later.</small></form>
       <p class="progress-nickname-feedback" id="progressNicknameFeedback" role="status" aria-live="polite" hidden></p>
       <details class="progress-account-details" id="progressAccountDetails" hidden><summary id="progressAccountDetailsLabel">Account details</summary><div class="progress-account-details-inner"><div><span id="progressEmailLabel">Google email</span><strong id="progressEmail"></strong></div><button type="button" class="button-secondary" id="progressLogout">Sign out</button></div></details>

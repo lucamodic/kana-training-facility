@@ -2166,6 +2166,16 @@ html[lang='es'] .grammar-side-panel::before{content:'▣  TU SESIÓN.INI'}
 @media(max-width:1050px){.grammar-browse>.grammar-side-panel{grid-column:1;grid-row:3}}
 @media(max-width:980px){.custom-screen .custom-side-panel{grid-column:1;grid-row:3;margin-top:17px}}
 @media(max-width:600px){.custom-screen .custom-practice.quiz-wrap{padding-top:5px}.custom-screen .custom-practice .quiz-bottom{padding:23px 17px 26px}.manga-reader-screen.is-reading-wide{padding:10px}.manga-reader-screen.is-reading-wide .manga-workspace{grid-template-columns:minmax(0,1fr)}.manga-reader-tools{gap:6px}.manga-reader-tools button{font-size:11px;padding:8px}.grammar-summary .hardest-item{flex-wrap:wrap}.grammar-summary .hardest-glyph{flex-basis:100%;max-width:none;text-align:left}}
+@media(max-width:600px){
+  .manga-reader-screen{padding:10px 0 42px;overflow-x:hidden}
+  .manga-reader-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:sticky;top:0}
+  .manga-reader-tools button{min-width:0;width:100%;white-space:normal;line-height:1.2}
+  .manga-reader-tools #mangaPageCounter,.manga-reader-tools #mangaZoomValue{align-self:center;text-align:center;min-width:0}
+  .manga-image-scroller{min-height:52dvh;max-height:72dvh}
+  .manga-readings-scroll{height:auto;min-height:320px;max-height:none}
+  .manga-page-column,.manga-reading-column{max-width:100%}
+  .progress-auth-actions .button-primary,.progress-auth-actions .button-secondary{flex:1 1 calc(50% - 8px);min-width:0}
+}
 @media(prefers-reduced-motion:reduce){.manga-image-highlight{transition:none}}
 
 /* Custom is a collection tab inside the existing home layout. */

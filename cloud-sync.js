@@ -377,8 +377,107 @@
     if(!data.session?.user || data.session.user.id !== user.id)return null;
     return data.session.access_token;
   }
+  const mangaBucket = 'ktf-manga-pages';
+  const mangaPath = hash => `${owner}/${hash}.jpg`;
+  async function requireMangaAccount() {
+    if (!user || !navigator.onLine) throw new Error('Sign in and connect to the internet to sync manga.');
+    const api = await loadClient();
+    if (user.id !== owner) throw new Error('The active account has changed.');
+    return api;
+  }
+  function mangaPageRow(record, storagePath) {
+    return {user_id:owner,hash:String(record.hash),name:String(record.name || 'manga.jpg').slice(0,255),
+      status:String(record.status || 'pending').slice(0,30),items:Array.isArray(record.items) ? record.items : [],
+      storage_path:storagePath,ocr_version:String(record.ocrVersion || ''),explain_version:String(record.explainVersion || ''),
+      client_updated_at:Math.max(0,Number(record.updatedAt) || Date.now())};
+  }
+  async function saveMangaPage(record) {
+    if (!record?.hash || !record.imageBlob) return;
+    const api = await requireMangaAccount();
+    const path = mangaPath(record.hash);
+    const {error:uploadError}=await api.storage.from(mangaBucket).upload(path,record.imageBlob,{contentType:record.imageBlob.type || 'image/jpeg',upsert:true});
+    if(uploadError)throw uploadError;
+    const {error}=await api.from('ktf_manga_pages').upsert(mangaPageRow(record,path),{onConflict:'user_id,hash'});
+    if(error)throw error;
+  }
+  async function saveMangaChapter(record) {
+    if (!record?.id) return;
+    const api = await requireMangaAccount();
+    const row={user_id:owner,id:String(record.id),manga_title:String(record.mangaTitle || '').slice(0,120),
+      chapter_title:String(record.chapterTitle || '').slice(0,80),pages:Array.isArray(record.pages) ? record.pages : [],
+      position:record.position || null,client_updated_at:Math.max(0,Number(record.updatedAt) || Date.now())};
+    const {error}=await api.from('ktf_manga_chapters').upsert(row,{onConflict:'user_id,id'});
+    if(error)throw error;
+  }
+  async function deleteMangaPage(hash) {
+    const api=await requireMangaAccount();
+    const {error:storageError}=await api.storage.from(mangaBucket).remove([mangaPath(hash)]);
+    if(storageError)throw storageError;
+    const {error}=await api.from('ktf_manga_pages').delete().eq('user_id',owner).eq('hash',hash);
+    if(error)throw error;
+  }
+  async function deleteMangaChapter(id) {
+    const api=await requireMangaAccount();
+    const {error}=await api.from('ktf_manga_chapters').delete().eq('user_id',owner).eq('id',id);
+    if(error)throw error;
+  }
+  async function clearMangaLibrary() {
+    const api=await requireMangaAccount();
+    const {data,error:readError}=await api.from('ktf_manga_pages').select('storage_path').eq('user_id',owner);
+    if(readError)throw readError;
+    const paths=(data || []).map(row=>row.storage_path).filter(Boolean);
+    for(let i=0;i<paths.length;i+=100){const {error}=await api.storage.from(mangaBucket).remove(paths.slice(i,i+100));if(error)throw error;}
+    const {error:chaptersError}=await api.from('ktf_manga_chapters').delete().eq('user_id',owner);
+    if(chaptersError)throw chaptersError;
+    const {error:pagesError}=await api.from('ktf_manga_pages').delete().eq('user_id',owner);
+    if(pagesError)throw pagesError;
+  }
+  async function syncMangaLibrary(localPages, localChapters) {
+    const api = await requireMangaAccount();
+    const [{data:remotePages,error:pagesError},{data:remoteChapters,error:chaptersError}]=await Promise.all([
+      api.from('ktf_manga_pages').select('*').eq('user_id',owner),
+      api.from('ktf_manga_chapters').select('*').eq('user_id',owner)
+    ]);
+    if(pagesError)throw pagesError;
+    if(chaptersError)throw chaptersError;
+    const remotePageMap=new Map((remotePages || []).map(row=>[row.hash,row]));
+    const remoteChapterMap=new Map((remoteChapters || []).map(row=>[row.id,row]));
+    let uploaded=0;
+    for(const record of (localPages || [])){
+      const remote=remotePageMap.get(record.hash);
+      if(!remote || Number(record.updatedAt || 0)>Number(remote.client_updated_at || 0)){
+        await saveMangaPage(record);
+        uploaded++;
+      }
+    }
+    for(const record of (localChapters || [])){
+      const remote=remoteChapterMap.get(record.id);
+      if(!remote || Number(record.updatedAt || 0)>Number(remote.client_updated_at || 0)){
+        await saveMangaChapter(record);
+        uploaded++;
+      }
+    }
+    const localPageMap=new Map((localPages || []).map(row=>[row.hash,row]));
+    const localChapterMap=new Map((localChapters || []).map(row=>[row.id,row]));
+    const pages=[];
+    for(const row of (remotePages || [])){
+      const local=localPageMap.get(row.hash);
+      if(local && Number(local.updatedAt || 0)>=Number(row.client_updated_at || 0))continue;
+      const {data:blob,error}=await api.storage.from(mangaBucket).download(row.storage_path);
+      if(error)throw error;
+      pages.push({hash:row.hash,name:row.name,status:row.status,items:Array.isArray(row.items)?row.items:[],imageBlob:blob,
+        ocrVersion:row.ocr_version,explainVersion:row.explain_version,updatedAt:Number(row.client_updated_at || 0)});
+    }
+    const chapters=(remoteChapters || []).filter(row=>{
+      const local=localChapterMap.get(row.id);
+      return !local || Number(local.updatedAt || 0)<Number(row.client_updated_at || 0);
+    }).map(row=>({id:row.id,mangaTitle:row.manga_title,chapterTitle:row.chapter_title,pages:Array.isArray(row.pages)?row.pages:[],
+      position:row.position || null,createdAt:Number(row.client_updated_at || 0),updatedAt:Number(row.client_updated_at || 0)}));
+    return {pages,chapters,uploaded,downloaded:pages.length+chapters.length};
+  }
   window.KTFCloud = {
     addAttempt,getAttempts,addCustomEvent,addCustomEvents,getCustomEvents,signIn,signOut,sync,initialize,updateNickname,getNickname:nicknameForAccount,getAccessToken,
+    saveMangaPage,saveMangaChapter,deleteMangaPage,deleteMangaChapter,clearMangaLibrary,syncMangaLibrary,
     subscribe(callback){listeners.add(callback);return()=>listeners.delete(callback);},
     getStatus(){return {status,details:statusDetails,user,owner,online:navigator.onLine};}
   };

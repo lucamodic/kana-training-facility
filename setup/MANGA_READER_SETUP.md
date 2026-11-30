@@ -1,3 +1,10 @@
+## v32: sincronización privada y recuadros automáticos
+
+1. Ejecutá el archivo actualizado `setup/supabase-schema.sql` en Supabase SQL Editor. Crea `ktf_manga_pages`, `ktf_manga_chapters` y el bucket privado `ktf-manga-pages`, todos protegidos por RLS según `auth.uid()`.
+2. Volvé a desplegar `supabase/functions/ktf-manga-analyze/index.ts`; esta versión reintenta localizar automáticamente cualquier texto cuyo primer OCR llegue sin coordenadas.
+3. Publicá los archivos estáticos. En el dispositivo que ya tiene tu biblioteca, iniciá sesión y pulsá **Mi progreso → Sincronizar manga**. Se suben las imágenes comprimidas y el análisis guardado; no se vuelve a llamar a OpenAI.
+4. Desde ese momento las páginas y sus cambios se suben automáticamente. En otro dispositivo, pulsá **Sincronizar manga** para descargar la biblioteca.
+
 ## v26.1: resaltado de diálogos
 
 Al elegir un texto o enfocarse en el romaji, se intenta mostrar sobre la página la ubicación del globo. Si el OCR de una página guardada no tenía coordenadas, pulsá «Marcar texto en imagen» y arrastrá sobre el globo. Esto actualiza solo el resultado local en IndexedDB y no genera una llamada pagada. «Ajustar ubicación» permite corregir un rectángulo mal ubicado. La Edge Function incluida pide coordenadas para imágenes nuevas; desplegarla es opcional si solo querés el marcado manual.
@@ -74,7 +81,7 @@ If you receive 401 for an otherwise valid owner session, inspect the actual Supa
 
 ## Privacy and limitations
 
-The app sends only the page actively selected for analysis, compressed to JPEG, through the function to OpenAI. It does not upload or store manga images in Supabase Storage. Pages, compressed previews, OCR and explanations are stored locally in IndexedDB per authorized Supabase User ID. They can be reopened by chapter. The local browser database is not encrypted or synced and can be cleared or evicted. Server-side quota counters are persisted. OpenAI handles submitted images and text under its API terms. OCR and translations may have errors, and no manga images are bundled or generated.
+The app sends only the page actively selected for analysis, compressed to JPEG, through the function to OpenAI. Pages remain in local IndexedDB as a browser cache; when signed in, compressed previews are also stored in a private Supabase Storage bucket and OCR, regions, explanations and chapters are stored in per-user RLS tables. They are not public and another authenticated account cannot read them. Local browser data can still be cleared or evicted. OpenAI handles submitted images and text under its API terms. OCR and translations may have errors, and no manga images are bundled or generated.
 
 The web application's source files remain publicly readable because it is hosted on GitHub Pages. Hiding the button prevents ordinary access to the UI, **not** inspection of the static HTML/JS; server-side authorization protects the private API operations and billing keys. `KTF_AI_ALLOWED_EMAIL` and `KTF_AI_ALLOWED_USER_ID` are never shipped to the browser.
 

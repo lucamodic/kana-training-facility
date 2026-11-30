@@ -29,6 +29,8 @@
   let accessExpiresAt = 0;
   let accessSerial = 0;
   let accessPending = null;
+  const cloudPageTimers = new Map();
+  const cloudChapterTimers = new Map();
   const accessEndpoint = () => `${window.KTF_CONFIG.SUPABASE_URL}/functions/v1/ktf-manga-analyze`;
   function setAuthorized(value) {
     const previous = authorized;
@@ -116,8 +118,8 @@
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const lang = () => bridge?.getLanguage?.() === 'es' ? 'es' : 'en';
   const labels = {
-    en:{title:'Manga Reader',subtitle:'Read real Japanese pages at your own pace',choose:'Add manga pages',empty:'Drop some manga pages here or choose files to begin.',read:'Analyze this page',all:'Analyze all pages',retry:'Try again',add:'Add pages',remove:'Remove page',signIn:'Sign in with Google to analyze',signed:'Google sign-in is only required for online analysis.',noSave:'Analyzed pages, compressed images and explanations are saved privately in this browser (IndexedDB), not synced between devices.',noItems:'No dialogue detected. You can add Japanese text yourself.',noAnalysis:'Select Analyze to recognize Japanese text on this page.',working:'Reading Japanese text…',line:'Text',readPrompt:'Write this in romaji',check:'Check my reading',show:'Show reading & translation',hide:'Hide answer',words:'Word meanings',edit:'Correct Japanese text',saveEdit:'Update explanation',cancel:'Cancel',addText:'Add a text manually',correct:'Looks right!',incorrect:'Not quite. Try again or reveal the answer.',romaji:'Reading (romaji)',english:'English translation',notReady:'Sign in and deploy the Manga Reader function to enable AI analysis.',error:'Could not analyze this page.',done:'Page analyzed.',pending:'Ready to analyze',processing:'Analyzing',completed:'Analyzed',manual:'Manual text',yourReading:'Your reading',loadError:'Could not read these files.',long:'Unanalyzed pages are temporary. Analyzed pages are saved locally.',help:'You can try the romaji first, then reveal the reading or individual word meanings. OCR and translations may be imperfect.',continue:'Next page',chooseNext:'Choose a page above.',noInternet:'Manga Reader needs an internet connection for analysis. Your other study modes still work offline.',tooMany:'Up to 16 pages per batch.',bigFile:'A file exceeds 18 MB.',invalid:'Choose PNG, JPG or WEBP images.',missing:'Enter some Japanese text first.',editing:'Correct the OCR and refresh its explanation.',reveal:'Reveal word meanings',hideWords:'Hide word meanings',noWords:'No word breakdown available. Try refreshing the explanation.',failed:'Not ready',processingMany:'Analyzing page',of:'of',analyzed:'Done',cancelAnalysis:'Stop analyzing',close:'Back to selection',needLogin:'Sign in with Google in My Progress or use the button here. Pages will not be synced.',privacy:'PRIVATE READING SPACE',noRegions:'If a bubble is missed, choose Add a text manually.',skip:'Skip page',reset:'Clear all pages',confirmReset:'Clear all pages and their unsaved notes?',recognition:'Recognized dialogue',ocrDone:'Text recognized · preparing explanations',retryExplanation:'Retry explanations',needExplanation:'Explanations are not ready yet. Your transcription is preserved.',hint:'Words can have context-dependent readings; check uncertain results against the image.',newPage:'Add another manga page'},
-    es:{title:'Lector de manga',subtitle:'Leé páginas reales en japonés a tu ritmo',choose:'Agregar páginas de manga',empty:'Arrastrá páginas acá o elegí archivos para comenzar.',read:'Analizar esta página',all:'Analizar todas',retry:'Reintentar',add:'Agregar páginas',remove:'Quitar página',signIn:'Iniciar sesión con Google para analizar',signed:'Solo necesitás iniciar sesión para el análisis en línea.',noSave:'Las páginas analizadas, imágenes comprimidas y explicaciones se guardan localmente en este navegador (IndexedDB), sin sincronizarse entre dispositivos.',noItems:'No se detectaron diálogos. Podés agregar texto japonés manualmente.',noAnalysis:'Elegí Analizar para reconocer el japonés de esta página.',working:'Reconociendo texto japonés…',line:'Texto',readPrompt:'Escribí esto en romaji',check:'Comprobar lectura',show:'Mostrar lectura y traducción',hide:'Ocultar respuesta',words:'Significado de palabras',edit:'Corregir japonés detectado',saveEdit:'Actualizar explicación',cancel:'Cancelar',addText:'Agregar texto manualmente',correct:'¡Muy bien!',incorrect:'No coincide. Probá de nuevo o revelá la respuesta.',romaji:'Lectura (romaji)',english:'Traducción al inglés',notReady:'Iniciá sesión y publicá la función de Lector de manga para activar el análisis.',error:'No se pudo analizar esta página.',done:'Página analizada.',pending:'Lista para analizar',processing:'Analizando',completed:'Analizada',manual:'Texto manual',yourReading:'Tu lectura',loadError:'No se pudieron leer esos archivos.',long:'Las páginas sin analizar son temporales. Las analizadas quedan guardadas localmente.',help:'Podés intentar el romaji primero y después revelar la lectura o el significado de cada palabra. El OCR y las traducciones pueden equivocarse.',continue:'Página siguiente',chooseNext:'Elegí una página arriba.',noInternet:'Lector de manga necesita internet para el análisis. Los demás modos siguen funcionando sin conexión.',tooMany:'Hasta 16 páginas por lote.',bigFile:'Un archivo supera los 18 MB.',invalid:'Elegí imágenes PNG, JPG o WEBP.',missing:'Ingresá primero un texto en japonés.',editing:'Corregí el OCR y actualizá la explicación.',reveal:'Revelar palabras',hideWords:'Ocultar palabras',noWords:'No hay desglose disponible. Probá actualizar la explicación.',failed:'Sin analizar',processingMany:'Analizando página',of:'de',analyzed:'Terminado',cancelAnalysis:'Detener análisis',close:'Volver a selección',needLogin:'Iniciá sesión con Google en Mi progreso o usá el botón acá. Las páginas no se sincronizan.',privacy:'ESPACIO DE LECTURA PRIVADO',noRegions:'Si falta una burbuja, elegí Agregar texto manualmente.',skip:'Saltar página',reset:'Limpiar páginas',confirmReset:'¿Borrar todas las páginas y notas temporales?',recognition:'Diálogos reconocidos',ocrDone:'Texto reconocido · preparando explicaciones',retryExplanation:'Reintentar explicaciones',needExplanation:'Las explicaciones todavía no están listas. El texto reconocido se conserva.',hint:'Las lecturas pueden cambiar según el contexto: revisá los resultados dudosos contra la imagen.',newPage:'Agregar otra página'}
+    en:{title:'Manga Reader',subtitle:'Read real Japanese pages at your own pace',choose:'Add manga pages',empty:'Drop some manga pages here or choose files to begin.',read:'Analyze this page',all:'Analyze all pages',retry:'Try again',add:'Add pages',remove:'Remove page',signIn:'Sign in with Google to analyze',signed:'Google sign-in is only required for online analysis.',noSave:'Analyzed pages, compressed images, text regions and explanations are saved locally and synced privately to your account.',noItems:'No dialogue detected. You can add Japanese text yourself.',noAnalysis:'Select Analyze to recognize Japanese text on this page.',working:'Reading Japanese text…',line:'Text',readPrompt:'Write this in romaji',check:'Check my reading',show:'Show reading & translation',hide:'Hide answer',words:'Word meanings',edit:'Correct Japanese text',saveEdit:'Update explanation',cancel:'Cancel',addText:'Add a text manually',correct:'Looks right!',incorrect:'Not quite. Try again or reveal the answer.',romaji:'Reading (romaji)',english:'English translation',notReady:'Sign in and deploy the Manga Reader function to enable AI analysis.',error:'Could not analyze this page.',done:'Page analyzed.',pending:'Ready to analyze',processing:'Analyzing',completed:'Analyzed',manual:'Manual text',yourReading:'Your reading',loadError:'Could not read these files.',long:'Unanalyzed pages are temporary. Analyzed pages are saved locally.',help:'You can try the romaji first, then reveal the reading or individual word meanings. OCR and translations may be imperfect.',continue:'Next page',chooseNext:'Choose a page above.',noInternet:'Manga Reader needs an internet connection for analysis. Your other study modes still work offline.',tooMany:'Up to 16 pages per batch.',bigFile:'A file exceeds 18 MB.',invalid:'Choose PNG, JPG or WEBP images.',missing:'Enter some Japanese text first.',editing:'Correct the OCR and refresh its explanation.',reveal:'Reveal word meanings',hideWords:'Hide word meanings',noWords:'No word breakdown available. Try refreshing the explanation.',failed:'Not ready',processingMany:'Analyzing page',of:'of',analyzed:'Done',cancelAnalysis:'Stop analyzing',close:'Back to selection',needLogin:'Sign in with Google in My Progress or use the button here.',privacy:'PRIVATE READING SPACE',noRegions:'If a bubble is missed, choose Add a text manually.',skip:'Skip page',reset:'Clear all pages',confirmReset:'Clear all pages and their unsaved notes?',recognition:'Recognized dialogue',ocrDone:'Text recognized · preparing explanations',retryExplanation:'Retry explanations',needExplanation:'Explanations are not ready yet. Your transcription is preserved.',hint:'Words can have context-dependent readings; check uncertain results against the image.',newPage:'Add another manga page'},
+    es:{title:'Lector de manga',subtitle:'Leé páginas reales en japonés a tu ritmo',choose:'Agregar páginas de manga',empty:'Arrastrá páginas acá o elegí archivos para comenzar.',read:'Analizar esta página',all:'Analizar todas',retry:'Reintentar',add:'Agregar páginas',remove:'Quitar página',signIn:'Iniciar sesión con Google para analizar',signed:'Solo necesitás iniciar sesión para el análisis en línea.',noSave:'Las páginas analizadas, imágenes comprimidas, recuadros y explicaciones se guardan localmente y se sincronizan de forma privada.',noItems:'No se detectaron diálogos. Podés agregar texto japonés manualmente.',noAnalysis:'Elegí Analizar para reconocer el japonés de esta página.',working:'Reconociendo texto japonés…',line:'Texto',readPrompt:'Escribí esto en romaji',check:'Comprobar lectura',show:'Mostrar lectura y traducción',hide:'Ocultar respuesta',words:'Significado de palabras',edit:'Corregir japonés detectado',saveEdit:'Actualizar explicación',cancel:'Cancelar',addText:'Agregar texto manualmente',correct:'¡Muy bien!',incorrect:'No coincide. Probá de nuevo o revelá la respuesta.',romaji:'Lectura (romaji)',english:'Traducción al inglés',notReady:'Iniciá sesión y publicá la función de Lector de manga para activar el análisis.',error:'No se pudo analizar esta página.',done:'Página analizada.',pending:'Lista para analizar',processing:'Analizando',completed:'Analizada',manual:'Texto manual',yourReading:'Tu lectura',loadError:'No se pudieron leer esos archivos.',long:'Las páginas sin analizar son temporales. Las analizadas quedan guardadas localmente.',help:'Podés intentar el romaji primero y después revelar la lectura o el significado de cada palabra. El OCR y las traducciones pueden equivocarse.',continue:'Página siguiente',chooseNext:'Elegí una página arriba.',noInternet:'Lector de manga necesita internet para el análisis. Los demás modos siguen funcionando sin conexión.',tooMany:'Hasta 16 páginas por lote.',bigFile:'Un archivo supera los 18 MB.',invalid:'Elegí imágenes PNG, JPG o WEBP.',missing:'Ingresá primero un texto en japonés.',editing:'Corregí el OCR y actualizá la explicación.',reveal:'Revelar palabras',hideWords:'Ocultar palabras',noWords:'No hay desglose disponible. Probá actualizar la explicación.',failed:'Sin analizar',processingMany:'Analizando página',of:'de',analyzed:'Terminado',cancelAnalysis:'Detener análisis',close:'Volver a selección',needLogin:'Iniciá sesión con Google en Mi progreso o usá el botón acá.',privacy:'ESPACIO DE LECTURA PRIVADO',noRegions:'Si falta una burbuja, elegí Agregar texto manualmente.',skip:'Saltar página',reset:'Limpiar páginas',confirmReset:'¿Borrar todas las páginas y notas temporales?',recognition:'Diálogos reconocidos',ocrDone:'Texto reconocido · preparando explicaciones',retryExplanation:'Reintentar explicaciones',needExplanation:'Las explicaciones todavía no están listas. El texto reconocido se conserva.',hint:'Las lecturas pueden cambiar según el contexto: revisá los resultados dudosos contra la imagen.',newPage:'Agregar otra página'}
   };
   Object.assign(labels.en, {removeText:'Remove text',confirmRemoveText:'Remove this text block? Other readings and explanations will be kept.',removedText:'Text removed from this page.'});
   Object.assign(labels.es, {removeText:'Quitar texto',confirmRemoveText:'¿Quitar este bloque de texto? Las demás lecturas y explicaciones se conservarán.',removedText:'Texto quitado de esta página.'});
@@ -179,8 +181,8 @@
     return kept;
   }
   const cacheLabels = {
-    en:{history:'My manga library',historyHelp:'Each chapter keeps the order of your pages, OCR and explanations. Saved only in this browser for your signed-in account.',historyEmpty:'No saved chapters yet.',historyOpen:'Open saved page',historyDelete:'Delete',historyClear:'Delete all local manga',historyConfirm:'Delete ALL saved chapters, images and analyses on this device? This cannot be undone.',historyDeleteConfirm:'Remove this cached page from this browser?',force:'Reanalyze with AI',forceConfirm:'This makes new paid OCR and explanation requests. Continue?',cacheHit:'Loaded from local cache · no tokens used.',cacheFail:'Local storage is unavailable or full. Your work might be lost when reloading.',cacheLoading:'Checking saved analysis…',cacheRestored:'Opened from the local library.',series:'Manga title',chapter:'Chapter / batch',newChapter:'New chapter',viewLibrary:'View analyzed manga',hideLibrary:'Hide my library',needTitle:'Enter the manga title and chapter before adding pages.',deleteChapter:'Delete chapter',confirmDeleteChapter:'Remove this chapter from the library? The image analyses will remain cached to avoid spending tokens again.',orphans:'Other cached pages',pages:'pages',analyzedPages:'analyzed',chapterSaved:'Chapter saved on this device.',chapterMissing:'This chapter has no cached image available.',chapterBusy:'Saving pages on this device…',orderHint:'Drag the thumbnails or use the arrows to put pages in the correct reading order.',orderSaved:'Page order saved locally.',orderError:'Could not save page order. Try again.'},
-    es:{history:'Mis mangas y capítulos',historyHelp:'Cada capítulo mantiene el orden de las páginas, OCR y explicaciones. Solo en este navegador y para tu cuenta.',historyEmpty:'Todavía no guardaste capítulos.',historyOpen:'Abrir página guardada',historyDelete:'Eliminar',historyClear:'Borrar todos los mangas locales',historyConfirm:'¿Eliminar TODOS los capítulos, imágenes y análisis guardados en este dispositivo? No se puede deshacer.',historyDeleteConfirm:'¿Eliminar esta página del caché de este navegador?',force:'Volver a analizar con IA',forceConfirm:'Esto vuelve a gastar solicitudes pagas de OCR y explicaciones. ¿Continuar?',cacheHit:'Cargado desde caché local · sin gastar tokens.',cacheFail:'El almacenamiento local no está disponible o está lleno. Podrías perder el trabajo al recargar.',cacheLoading:'Buscando análisis guardado…',cacheRestored:'Abierto desde la biblioteca local.',series:'Título del manga',chapter:'Capítulo / lote',newChapter:'Nuevo capítulo',viewLibrary:'Ver mangas analizados',hideLibrary:'Ocultar biblioteca',needTitle:'Ingresá el nombre del manga y del capítulo antes de agregar páginas.',deleteChapter:'Eliminar capítulo',confirmDeleteChapter:'¿Quitar este capítulo de la biblioteca? Los análisis de sus imágenes seguirán en caché para no gastar tokens otra vez.',orphans:'Otras páginas guardadas',pages:'páginas',analyzedPages:'analizadas',chapterSaved:'Capítulo guardado en este dispositivo.',chapterMissing:'Este capítulo no tiene imágenes guardadas disponibles.',chapterBusy:'Guardando las páginas en el dispositivo…',orderHint:'Arrastrá las miniaturas o usá las flechas para acomodar el orden de lectura.',orderSaved:'Orden de páginas guardado en este dispositivo.',orderError:'No se pudo guardar el orden. Intentá de nuevo.'}
+    en:{history:'My manga library',historyHelp:'Each chapter keeps page order, OCR, text regions and explanations locally and in your private cloud library.',historyEmpty:'No saved chapters yet.',historyOpen:'Open saved page',historyDelete:'Delete',historyClear:'Delete all local manga',historyConfirm:'Delete ALL saved chapters, images and analyses on this device? This cannot be undone.',historyDeleteConfirm:'Remove this cached page from this browser?',force:'Reanalyze with AI',forceConfirm:'This makes new paid OCR and explanation requests. Continue?',cacheHit:'Loaded from local cache · no tokens used.',cacheFail:'Local storage is unavailable or full. Your work might be lost when reloading.',cacheLoading:'Checking saved analysis…',cacheRestored:'Opened from the local library.',series:'Manga title',chapter:'Chapter / batch',newChapter:'New chapter',viewLibrary:'View analyzed manga',hideLibrary:'Hide my library',needTitle:'Enter the manga title and chapter before adding pages.',deleteChapter:'Delete chapter',confirmDeleteChapter:'Remove this chapter from the library? The image analyses will remain cached to avoid spending tokens again.',orphans:'Other cached pages',pages:'pages',analyzedPages:'analyzed',chapterSaved:'Chapter saved on this device.',chapterMissing:'This chapter has no cached image available.',chapterBusy:'Saving pages on this device…',orderHint:'Drag the thumbnails or use the arrows to put pages in the correct reading order.',orderSaved:'Page order saved locally.',orderError:'Could not save page order. Try again.'},
+    es:{history:'Mis mangas y capítulos',historyHelp:'Cada capítulo conserva el orden, OCR, recuadros y explicaciones localmente y en tu biblioteca privada.',historyEmpty:'Todavía no guardaste capítulos.',historyOpen:'Abrir página guardada',historyDelete:'Eliminar',historyClear:'Borrar todos los mangas locales',historyConfirm:'¿Eliminar TODOS los capítulos, imágenes y análisis guardados en este dispositivo? No se puede deshacer.',historyDeleteConfirm:'¿Eliminar esta página del caché de este navegador?',force:'Volver a analizar con IA',forceConfirm:'Esto vuelve a gastar solicitudes pagas de OCR y explicaciones. ¿Continuar?',cacheHit:'Cargado desde caché local · sin gastar tokens.',cacheFail:'El almacenamiento local no está disponible o está lleno. Podrías perder el trabajo al recargar.',cacheLoading:'Buscando análisis guardado…',cacheRestored:'Abierto desde la biblioteca local.',series:'Título del manga',chapter:'Capítulo / lote',newChapter:'Nuevo capítulo',viewLibrary:'Ver mangas analizados',hideLibrary:'Ocultar biblioteca',needTitle:'Ingresá el nombre del manga y del capítulo antes de agregar páginas.',deleteChapter:'Eliminar capítulo',confirmDeleteChapter:'¿Quitar este capítulo de la biblioteca? Los análisis de sus imágenes seguirán en caché para no gastar tokens otra vez.',orphans:'Otras páginas guardadas',pages:'páginas',analyzedPages:'analizadas',chapterSaved:'Capítulo guardado en este dispositivo.',chapterMissing:'Este capítulo no tiene imágenes guardadas disponibles.',chapterBusy:'Guardando las páginas en el dispositivo…',orderHint:'Arrastrá las miniaturas o usá las flechas para acomodar el orden de lectura.',orderSaved:'Orden de páginas guardado en este dispositivo.',orderError:'No se pudo guardar el orden. Intentá de nuevo.'}
   };
   const ct = key => cacheLabels[lang()][key] || key;
   const locatorLabels = {
@@ -192,6 +194,35 @@
     if (cacheWarningShown) return;
     cacheWarningShown = true;
     toast(ct('cacheFail'), true);
+  }
+  function syncPageSoon(record) {
+    if (!cloud?.saveMangaPage || !navigator.onLine || !cloud.getStatus().user) return;
+    clearTimeout(cloudPageTimers.get(record.hash));
+    cloudPageTimers.set(record.hash,setTimeout(() => {
+      cloudPageTimers.delete(record.hash);
+      cloud.saveMangaPage(record).catch(error=>console.warn('Manga cloud page sync failed',String(error)));
+    },900));
+  }
+  function syncChapterSoon(id) {
+    if (!id || !cloud?.saveMangaChapter || !navigator.onLine || !cloud.getStatus().user) return;
+    clearTimeout(cloudChapterTimers.get(id));
+    cloudChapterTimers.set(id,setTimeout(async()=>{
+      cloudChapterTimers.delete(id);
+      try {
+        const record=await cache.readChapter(ownerId(),id);
+        if(record)await cloud.saveMangaChapter(record);
+      } catch(error) { console.warn('Manga cloud chapter sync failed',String(error)); }
+    },900));
+  }
+  async function syncMangaLibrary() {
+    const uid=ownerId();
+    if(!uid||!cache?.mergeCloudLibrary||!cloud?.syncMangaLibrary)throw Error(lang()==='es'?'Iniciá sesión para sincronizar manga.':'Sign in to sync manga.');
+    const [localPages,localChapters]=await Promise.all([cache.list(uid),cache.listChapters(uid)]);
+    const result=await cloud.syncMangaLibrary(localPages,localChapters);
+    await cache.mergeCloudLibrary(uid,result);
+    if(authorized)await refreshHistory();
+    document.dispatchEvent(new CustomEvent('ktf:mangasync',{detail:result}));
+    return result;
   }
   async function refreshHistory() {
     if (!authorized || !ownerId() || !cache) return;
@@ -314,7 +345,9 @@
     if (!authorized || running || !confirm(ct('confirmDeleteChapter'))) return;
     const uid = ownerId();
     try {
+      clearTimeout(cloudChapterTimers.get(id));cloudChapterTimers.delete(id);
       await cache.removeChapter(uid,id);
+      if(navigator.onLine&&cloud.getStatus().user)await cloud.deleteMangaChapter?.(id);
       if (uid === ownerId()) {
         if (activeChapterId === id) activeChapterId = null;
         await refreshHistory();
@@ -331,6 +364,7 @@
       await chapterReady;
       if (!authorized || ownerId() !== uid) return;
       await cache.renameChapter(uid, activeChapterId, mangaTitle, chapterTitle);
+      syncChapterSoon(activeChapterId);
       await refreshHistory();
     } catch (error) { console.warn('Could not rename chapter',String(error));cacheWarning(); }
   }
@@ -361,9 +395,11 @@
       if (!authorized || uid !== ownerId() || !pages.includes(page)) return;
       const record = {
         hash:page.hash, name:page.name, imageBlob:page.previewBlob, status:page.status,
-        items:page.items.map(item => ({japanese:item.japanese,romaji:item.romaji,reading:item.reading,english:item.english,words:item.words,kanji:item.kanji,bbox:item.bbox,manual:item.manual,dirty:item.dirty}))
+        items:page.items.map(item => ({japanese:item.japanese,romaji:item.romaji,reading:item.reading,english:item.english,words:item.words,kanji:item.kanji,bbox:item.bbox,manual:item.manual,dirty:item.dirty})),
+        ocrVersion:cache.OCR_VERSION,explainVersion:cache.EXPLAIN_VERSION,updatedAt:Date.now()
       };
       await cache.save(uid, record);
+      syncPageSoon(record);
       refreshHistory().catch(() => {});
     } catch (error) { console.warn('Could not save manga cache', String(error)); cacheWarning(); }
   }
@@ -384,6 +420,7 @@
       if (page.chapterId && authorized && uid === ownerId() && pages.includes(page)) {
         await chapterReady;
         await cache.addPageToChapter(uid,page.chapterId,{hash:page.hash,name:page.name});
+        syncChapterSoon(page.chapterId);
         refreshHistory().catch(() => {});
       }
     } catch (error) { console.warn('Manga cache lookup unavailable', String(error)); cacheWarning(); }
@@ -411,7 +448,7 @@
   async function deleteHistoryEntry(hash) {
     if (!authorized || running || !confirm(ct('historyDeleteConfirm'))) return;
     const uid = ownerId();
-    try { await cache.remove(uid, hash); if (uid === ownerId()) await refreshHistory(); }
+    try { clearTimeout(cloudPageTimers.get(hash));cloudPageTimers.delete(hash);await cache.remove(uid, hash); if(navigator.onLine&&cloud.getStatus().user)await cloud.deleteMangaPage?.(hash);if (uid === ownerId()) await refreshHistory(); }
     catch (error) { console.warn('Could not delete saved page', String(error)); cacheWarning(); }
   }
   async function clearHistory() {
@@ -420,7 +457,10 @@
     try {
       await awaitPendingSaves();
       if (!authorized || uid !== ownerId()) return;
+      for(const timer of cloudPageTimers.values())clearTimeout(timer);cloudPageTimers.clear();
+      for(const timer of cloudChapterTimers.values())clearTimeout(timer);cloudChapterTimers.clear();
       await cache.clear(uid);
+      if(navigator.onLine&&cloud.getStatus().user)await cloud.clearMangaLibrary?.();
       clearWorkspace();
       activeChapterId = null;
       chapterReady = Promise.resolve();
@@ -503,6 +543,7 @@
       if (revision !== orderRevision || !authorized || ownerId() !== uid || activeChapterId !== id) return;
       const hashes = pages.filter(page => page.chapterId === id).map(page => page.hash).filter(Boolean);
       await cache.reorderChapter(uid, id, hashes);
+      syncChapterSoon(id);
       await refreshHistory();
     }).catch(error => {
       console.warn('Could not persist manga page order', String(error));
@@ -772,6 +813,7 @@
         console.warn('Unable to create local chapter',String(error));
         cacheWarning();
       });
+      chapterReady.then(()=>syncChapterSoon(id));
     }
     for(const file of files){
       const page={id:uuid(),name:file.name,file,url:URL.createObjectURL(file),items:[],status:'pending',hash:null,
@@ -792,7 +834,7 @@
     pages.splice(pages.indexOf(page),1);
     if (page.hash && page.chapterId && authorized) {
       const uid = ownerId();
-      Promise.resolve(page.cacheReady).then(()=>cache.removePageFromChapter(uid,page.chapterId,page.hash)).then(()=>refreshHistory()).catch(()=>cacheWarning());
+      Promise.resolve(page.cacheReady).then(()=>cache.removePageFromChapter(uid,page.chapterId,page.hash)).then(()=>{syncChapterSoon(page.chapterId);return refreshHistory();}).catch(()=>cacheWarning());
     }
     activeId=pages[0]?.id||null;
     selectedItem=null;
@@ -1074,7 +1116,7 @@
     if(restoringPosition||!authorized||!page?.hash||!id)return;
     const pane=$('mangaImageScroller');
     const position={hash:page.hash,text:page.items.find(item=>item.id===selectedItem)?.japanese||'',top:pane.scrollTop,left:pane.scrollLeft,dialogTop:$('mangaReadingsScroll').scrollTop};
-    cache.savePosition(uid,id,position).catch(cacheWarning);
+    cache.savePosition(uid,id,position).then(()=>syncChapterSoon(id)).catch(cacheWarning);
   }
   function schedulePosition(){clearTimeout(positionTimer);positionTimer=setTimeout(rememberPosition,200);}
   function changePage(id){if(!pages.some(page=>page.id===id))return;rememberPosition();activeId=id;selectedItem=null;locatingItemId=null;regionPointer=null;render();schedulePosition();}
@@ -1227,5 +1269,5 @@
     updateText();
   }
   attach();
-  window.KTFMangaReader={open:showReader};
+  window.KTFMangaReader={open:showReader,sync:syncMangaLibrary};
 })();

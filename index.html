@@ -13,24 +13,25 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kana Training">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=32.0">
-  <script src="./romaji.js?v=32.0" defer></script>
-  <script src="./meaning.js?v=32.0" defer></script>
-  <script src="./study-ui.js?v=32.0" defer></script>
-  <script src="./app.js?v=32.0" defer></script>
-  <script src="./study-clock.js?v=32.0" defer></script>
-  <script src="./config.js?v=32.0" defer></script>
-  <script src="./cloud-sync.js?v=32.0" defer></script>
-  <script src="./learning-progress.js?v=32.0" defer></script>
-  <script src="./manga-cache.js?v=32.0" defer></script>
-  <script src="./manga-reader.js?v=32.0" defer></script>
-  <script src="./custom-collection.js?v=32.0" defer></script>
-  <script src="./packs.js?v=32.0" defer></script>
-  <script src="./custom-json.js?v=32.0" defer></script>
-  <script src="./grammar-data.js?v=32.0" defer></script>
-  <script src="./grammar.js?v=32.0" defer></script>
-  <script src="./review-scheduler.js?v=32.0" defer></script>
-  <script src="./spaced-review.js?v=32.0" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=32.1">
+  <script src="./romaji.js?v=32.1" defer></script>
+  <script src="./meaning.js?v=32.1" defer></script>
+  <script src="./study-ui.js?v=32.1" defer></script>
+  <script src="./app.js?v=32.1" defer></script>
+  <script src="./study-clock.js?v=32.1" defer></script>
+  <script src="./config.js?v=32.1" defer></script>
+  <script src="./cloud-sync.js?v=32.1" defer></script>
+  <script src="./learning-progress.js?v=32.1" defer></script>
+  <script src="./manga-cache.js?v=32.1" defer></script>
+  <script src="./manga-reader.js?v=32.1" defer></script>
+  <script src="./custom-collection.js?v=32.1" defer></script>
+  <script src="./packs.js?v=32.1" defer></script>
+  <script src="./mini-todo.js?v=32.1" defer></script>
+  <script src="./custom-json.js?v=32.1" defer></script>
+  <script src="./grammar-data.js?v=32.1" defer></script>
+  <script src="./grammar.js?v=32.1" defer></script>
+  <script src="./review-scheduler.js?v=32.1" defer></script>
+  <script src="./spaced-review.js?v=32.1" defer></script>
 </head>
 <body>
   <header class="top">
@@ -91,6 +92,20 @@
         </div>
       </div>
     </section>
+
+    <aside class="mini-todo is-minimized" id="miniTodo" aria-label="Mini to-do list">
+      <div class="mini-todo-titlebar" id="miniTodoTitlebar"><span aria-hidden="true">✓</span><strong id="miniTodoTitle">MY MINI TO-DO</strong><span class="mini-todo-summary" id="miniTodoSummary">0/0</span><button type="button" id="miniTodoMinimize" class="study-clock-window-button" aria-label="Expand mini to-do" title="Expand mini to-do">+</button></div>
+      <div class="mini-todo-body">
+        <form id="miniTodoForm" class="mini-todo-form" autocomplete="off">
+          <label class="mini-todo-field"><span id="miniTodoTypeLabel">Task type</span><select id="miniTodoType"><option value="text" id="miniTodoTypeText">Plain text</option><option value="pack" id="miniTodoTypePack">Complete a pack</option></select></label>
+          <label class="mini-todo-field" id="miniTodoTextField"><span id="miniTodoTextLabel">What do you want to do?</span><input id="miniTodoText" type="text" maxlength="100" placeholder="e.g. Review particles"></label>
+          <label class="mini-todo-field" id="miniTodoPackField" hidden><span id="miniTodoPackLabel">Pack</span><select id="miniTodoPack"></select></label>
+          <div class="mini-todo-add-row"><label class="mini-todo-field mini-todo-count"><span id="miniTodoCountLabel">Times</span><input id="miniTodoCount" type="number" inputmode="numeric" min="1" max="99" step="1" value="1"></label><button type="submit" class="button-primary" id="miniTodoAdd">Add task</button></div>
+          <p class="mini-todo-notice" id="miniTodoNotice" role="alert" hidden></p>
+        </form>
+        <div class="mini-todo-list" id="miniTodoList"></div>
+      </div>
+    </aside>
 
   <main class="shell">
     <section id="setupScreen" aria-label="Choose study material">
@@ -424,7 +439,7 @@
       </div>
     </section>
   </main>
-  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v32.0</span></footer>
+  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v32.1</span></footer>
   <aside id="updateNotice" class="pwa-update-notice" role="status" aria-live="polite" aria-atomic="true" hidden>
     <span class="pwa-update-symbol" aria-hidden="true">✦</span>
     <div class="pwa-update-copy">

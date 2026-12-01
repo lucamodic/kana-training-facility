@@ -31,6 +31,9 @@
   function write() {
     try { localStorage.setItem(storageKey(),JSON.stringify(packs)); } catch (_) {}
   }
+  function announce() {
+    document.dispatchEvent(new CustomEvent('ktf:packschanged',{detail:{packs:packs.map(pack=>({id:pack.id,name:pack.name}))}}));
+  }
   function validPack(value) {
     if (!value || typeof value.id !== 'string' || typeof value.name !== 'string' || !value.selection) return null;
     const selection = Object.fromEntries([...scripts,'custom'].map(group=>[group,Array.isArray(value.selection[group])?value.selection[group].filter(item=>typeof item==='string'):[]]));
@@ -57,7 +60,7 @@
         return;
       }
     }
-    packs=fold(events);write();render();
+    packs=fold(events);write();render();announce();
   }
   function selection() {
     const main = bridge.getCharacterSelection();
@@ -85,7 +88,7 @@
     event.preventDefault(); const name=$('packName').value.trim(); const value=selection();
     if(!name){notify(t('needsName'),true);$('packName').focus();return;}
     if(!count(value)){notify(t('needsItems'),true);return;}
-    const pack={id:uuid(),name:name.slice(0,60),selection:value,updatedAt:new Date().toISOString()}; packs.push(pack); activeId=pack.id; write(); $('packName').value=''; render(); notify(t('created'));await cloud.addPackEvent('pack_upsert',{pack});
+    const pack={id:uuid(),name:name.slice(0,60),selection:value,updatedAt:new Date().toISOString()}; packs.push(pack); activeId=pack.id; write(); $('packName').value=''; render(); announce(); notify(t('created'));await cloud.addPackEvent('pack_upsert',{pack});
   }
   async function load(pack) {
     if(!bridge.applyCharacterSelection(pack.selection||{}))return;
@@ -98,7 +101,7 @@
   }
   async function remove(pack) {
     if(!confirm(t('confirm',{name:pack.name})))return;
-    packs=packs.filter(item=>item.id!==pack.id); if(activeId===pack.id)activeId=null; write(); render(); notify(t('deleted'));await cloud.addPackEvent('pack_delete',{id:pack.id});
+    packs=packs.filter(item=>item.id!==pack.id); if(activeId===pack.id)activeId=null; write(); render(); announce(); notify(t('deleted'));await cloud.addPackEvent('pack_delete',{id:pack.id});
   }
   $('packCreateForm').addEventListener('submit',create);
   $('openPacksButton').addEventListener('click',()=>{render();if(!$('packManager').open)$('packManager').showModal();});
@@ -108,6 +111,10 @@
   document.addEventListener('ktf:selectionchange',render);
   document.addEventListener('ktf:custom-selectionchange',render);
   document.addEventListener('ktf:languagechange',render);
-  cloud.subscribe(()=>{if(loadedOwner!==owner()){loadedOwner=owner();read();render();}refresh().catch(()=>{});});
+  cloud.subscribe(()=>{if(loadedOwner!==owner()){loadedOwner=owner();read();render();announce();}refresh().catch(()=>{});});
+  window.KTFPacks={
+    getPacks:()=>packs.map(pack=>({id:pack.id,name:pack.name})),
+    loadPack:id=>{const pack=packs.find(item=>item.id===id);return pack?load(pack):Promise.resolve(false);}
+  };
   read(); render(); refresh().catch(()=>{});
 })();

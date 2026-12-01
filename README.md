@@ -1,4 +1,12 @@
-# Kana Training Facility v32.0
+# Kana Training Facility v32.1
+
+### Cambios de v32.1
+
+- Nuevo mini to-do flotante y movible, con tareas de texto libre o vinculadas a un pack.
+- Cada tarea puede configurarse para completarse entre 1 y 99 veces, con avance, deshacer y borrado.
+- Los packs vinculados se pueden cargar directamente desde la tarea; la lista se actualiza al crear o borrar packs.
+- Las tareas, el estado minimizado y la posición se conservan localmente por cuenta.
+- Recursos y caché PWA actualizados a 32.1.
 
 ### Cambios de v32.0
 

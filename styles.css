@@ -470,7 +470,9 @@ html[data-theme="night"] .palette-swatch { border-color:#c9bedc; }
 /* Global spacing and component refinements */
 .top-inner { padding:11px 0; }
 .brand { min-width:0; }
-.brand-title { font-size:clamp(16px,2.3vw,23px); line-height:1.22; }
+.brand > span:last-child { min-width:0; }
+.brand-title { font-size:clamp(16px,2.3vw,23px); line-height:1.22; white-space:nowrap; }
+.brand-star { display:inline-block; margin-left:2px; }
 .brand-sub { margin-top:4px; }
 .hero h1 { overflow-wrap:break-word; }
 .tab { gap:7px; }
@@ -831,16 +833,16 @@ html[lang="es"] .summary-card::before {content:"▣ RESULTADOS.TXT";}
 @media(max-width:600px){.pack-manager{padding:14px}.pack-manager-heading{flex-direction:column;gap:8px}.pack-create-row,.pack-card{grid-template-columns:1fr}.pack-create-row button{width:100%}.pack-actions{justify-content:flex-end}.pack-launch{bottom:66px}}
 
 /* Movable mini to-do: a compact companion to the floating study clock. */
-.mini-todo{position:fixed;left:18px;bottom:76px;z-index:44;width:min(340px,calc(100vw - 30px));margin:0;color:var(--ink);background:var(--paper);border:2px solid var(--retro-deep);border-radius:5px;box-shadow:var(--shadow);overflow:hidden}
-.mini-todo-titlebar{display:flex;align-items:center;gap:7px;min-height:38px;padding:7px 9px;background:var(--retro-ribbon);border-bottom:1px solid var(--retro-deep);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.mini-todo{position:fixed;left:18px;bottom:76px;z-index:44;width:min(324px,calc(100vw - 24px));margin:0;color:var(--ink);background:var(--paper);border:2px solid var(--retro-deep);border-radius:9px;box-shadow:4px 4px 0 var(--retro-shadow);overflow:hidden}
+.mini-todo-titlebar{display:flex;align-items:center;gap:7px;min-height:29px;padding:7px 10px;background:var(--retro-ribbon);border-bottom:2px solid var(--retro-deep);font:700 12px 'Courier New',monospace;letter-spacing:.045em;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .mini-todo.is-dragging .mini-todo-titlebar{cursor:grabbing}
 .mini-todo-titlebar:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
-.mini-todo-titlebar strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11px 'Courier New',monospace;letter-spacing:.08em}
+.mini-todo-titlebar strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .mini-todo-summary{margin-left:auto;padding:2px 7px;border:1px solid var(--retro-deep);border-radius:999px;background:var(--paper);font:700 11px 'Courier New',monospace;font-variant-numeric:tabular-nums}
 .mini-todo-titlebar .study-clock-window-button{flex:none;cursor:pointer;touch-action:manipulation}
-.mini-todo-body{max-height:min(65vh,520px);overflow:auto;padding:12px;background:var(--paper)}
+.mini-todo-body{max-height:min(65vh,520px);overflow:auto;padding:12px 13px 13px;background:var(--paper)}
 .mini-todo.is-minimized .mini-todo-body{display:none}
-.mini-todo.is-minimized .mini-todo-titlebar{border-bottom:0}
+.mini-todo.is-minimized .mini-todo-titlebar{min-height:38px;border-bottom:0}
 .mini-todo-form{display:grid;gap:9px;padding-bottom:11px;border-bottom:1px dashed var(--retro-deep)}
 .mini-todo-field{display:grid;gap:5px;min-width:0;color:var(--ink);font:700 11px 'Courier New',monospace}
 .mini-todo-field[hidden]{display:none!important}
@@ -868,7 +870,8 @@ html[lang="es"] .summary-card::before {content:"▣ RESULTADOS.TXT";}
 .mini-todo-icon-button:hover{background:var(--retro-ribbon)}
 .mini-todo-icon-button:disabled{opacity:.4;cursor:default}
 .mini-todo-icon-button.is-delete{color:var(--danger,#9b2449)}
-@media(max-width:600px){.mini-todo{left:10px;bottom:118px;width:min(340px,calc(100vw - 20px))}.mini-todo-body{max-height:58vh}}
+@media(max-width:600px){.mini-todo{left:10px;bottom:118px}.mini-todo-body{max-height:58vh}}
+@media(max-width:430px){.mini-todo{width:min(320px,calc(100vw - 20px))}}
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0,1fr); }
   .layout > .side-panel { order: -1; margin-top: 0; position: relative; top: auto; }

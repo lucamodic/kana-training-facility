@@ -109,6 +109,17 @@
   async function getCustomEvents() {
     return (await readAll()).filter(row => row.owner === owner && ['custom_upsert','custom_delete','custom_review'].includes(row.type));
   }
+  async function addPackEvent(type,payload) {
+    if (!['pack_upsert','pack_delete'].includes(type)) throw new Error('Unsupported pack event.');
+    const record = newEvent(type,payload);
+    await putMany([record]);
+    notify();
+    scheduleSync(200);
+    return record;
+  }
+  async function getPackEvents() {
+    return (await readAll()).filter(row => row.owner === owner && ['pack_upsert','pack_delete'].includes(row.type));
+  }
   function hasMeaningfulSettings(settings) {
     return Object.values(settings.selected || {}).some(values => Array.isArray(values) && values.length > 0);
   }
@@ -233,7 +244,7 @@
     notify();
     const records = await readAll();
     if (previousOwner === 'guest') {
-      const guestAttempts = records.filter(row => row.owner === 'guest' && ['exam_attempt','custom_upsert','custom_delete','custom_review'].includes(row.type));
+      const guestAttempts = records.filter(row => row.owner === 'guest' && ['exam_attempt','custom_upsert','custom_delete','custom_review','pack_upsert','pack_delete'].includes(row.type));
       await putMany(guestAttempts.map(row => ({...row,owner, synced:false})));
     }
     await sync();
@@ -476,7 +487,7 @@
     return {pages,chapters,uploaded,downloaded:pages.length+chapters.length};
   }
   window.KTFCloud = {
-    addAttempt,getAttempts,addCustomEvent,addCustomEvents,getCustomEvents,signIn,signOut,sync,initialize,updateNickname,getNickname:nicknameForAccount,getAccessToken,
+    addAttempt,getAttempts,addCustomEvent,addCustomEvents,getCustomEvents,addPackEvent,getPackEvents,signIn,signOut,sync,initialize,updateNickname,getNickname:nicknameForAccount,getAccessToken,
     saveMangaPage,saveMangaChapter,deleteMangaPage,deleteMangaChapter,clearMangaLibrary,syncMangaLibrary,
     subscribe(callback){listeners.add(callback);return()=>listeners.delete(callback);},
     getStatus(){return {status,details:statusDetails,user,owner,online:navigator.onLine};}

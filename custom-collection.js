@@ -83,6 +83,7 @@
   function saveSelection() {
     if (!owner) return;
     try {localStorage.setItem(selectionStorageKey(owner),JSON.stringify([...selected]));} catch (_) {}
+    document.dispatchEvent(new Event('ktf:custom-selectionchange'));
   }
   let renderRevision = 0;
   let messageTimeout = null;
@@ -807,7 +808,7 @@
     window.addEventListener('ktf:custom-added',event => {addFromManga(event.detail.kind,event.detail.item,event.detail.source).catch(error => notify(String(error.message||error),true));});
     document.addEventListener('keydown',event => {if(isOpen() && event.key === 'Escape' && !practice && !$('customEditorDialog').open) close();});
   }
-  window.KTFCustomCollection = {getItems:()=>items.map(item=>({...item})),addFromManga,addFromGrammar:raw=>save(raw,'Grammar'),refresh,open,isSaved,isActive:()=>Boolean(practice&&!practice.done),
+  window.KTFCustomCollection = {getItems:()=>items.map(item=>({...item})),getSelection:()=>[...selected],applySelection:async ids=>{await refresh();const wanted=new Set(Array.isArray(ids)?ids:[]);selected=new Set(items.filter(item=>wanted.has(item.id)).map(item=>item.id));saveSelection();if(isOpen()&&!practice)renderList();return [...selected];},addFromManga,addFromGrammar:raw=>save(raw,'Grammar'),refresh,open,isSaved,isActive:()=>Boolean(practice&&!practice.done),
     practiceSource:async source=>{if(!window.KTFNavigation.canLeave())return;open();await refresh();const pool=items.filter(item=>item.source===source&&answerTypes(item,$('customMode').value).length);if(!pool.length){notify(t('noQuestions'),true);return;}selected=new Set(pool.map(item=>item.id));saveSelection();renderList();startPractice('onepass',pool);}};
   attach();
   refresh().catch(() => {});

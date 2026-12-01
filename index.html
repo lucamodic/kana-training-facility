@@ -25,6 +25,7 @@
   <script src="./manga-cache.js?v=32.0" defer></script>
   <script src="./manga-reader.js?v=32.0" defer></script>
   <script src="./custom-collection.js?v=32.0" defer></script>
+  <script src="./packs.js?v=32.0" defer></script>
   <script src="./custom-json.js?v=32.0" defer></script>
   <script src="./grammar-data.js?v=32.0" defer></script>
   <script src="./grammar.js?v=32.0" defer></script>
@@ -108,6 +109,19 @@
           <button type="button" id="openMangaButton" class="tab words-launch manga-launch" aria-controls="mangaScreen" hidden aria-hidden="true"><span id="mangaLaunchText">Manga Reader</span></button>
         </div>
           </div>
+        <button type="button" id="openPacksButton" class="button-primary pack-launch" aria-haspopup="dialog" aria-controls="packManager"><span aria-hidden="true">▦</span><span id="packsLaunchText">Packs</span></button>
+        <dialog class="pack-manager" id="packManager" aria-labelledby="packManagerTitle">
+          <div class="pack-manager-heading">
+            <div><span class="eyebrow" id="packManagerEyebrow">YOUR STUDY PACKS</span><h2 id="packManagerTitle">Saved selections</h2><p class="subtle" id="packManagerHelp">Save any mix of selected characters and custom items.</p></div>
+            <div class="pack-manager-heading-actions"><span class="quiz-pill" id="packSelectionCount">0 selected</span><button type="button" class="mini-button" id="closePacksButton" aria-label="Close packs">✕</button></div>
+          </div>
+          <form class="pack-create-form" id="packCreateForm" autocomplete="off">
+            <label for="packName" id="packNameLabel">Pack name</label>
+            <div class="pack-create-row"><input id="packName" type="text" maxlength="60" required placeholder="e.g. Week 1"><button type="submit" class="button-primary" id="packCreateButton">Create pack</button></div>
+          </form>
+          <p class="pack-notice" id="packNotice" role="status" aria-live="polite" hidden></p>
+          <div class="pack-list" id="packList"></div>
+        </dialog>
         <div class="main-panel" id="characterPanel" role="tabpanel" aria-labelledby="tabHiragana">
           <div class="panel-heading"><div><h2 id="selectionHeading">Choose your hiragana</h2><p class="subtle" id="dragHint">Tap a character or drag your mouse or finger across tiles to select or deselect several.</p></div></div>
           <div class="toolbar">

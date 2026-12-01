@@ -1903,6 +1903,7 @@ function selectionChanged(refreshTiles=false) {
   refreshCategoryCounters();
   refreshSelectionSummary();
   save();
+  document.dispatchEvent(new Event('ktf:selectionchange'));
 }
 function render() {
   const script = state.script;
@@ -2698,6 +2699,19 @@ window.KTFBridge = {
   itemMeaning,
   getSettings: () => structuredClone(payload()),
   getLanguage: () => state.language,
+  getCharacterSelection: () => Object.fromEntries(SCRIPTS.map(script => [script,[...state.selected[script]]])),
+  applyCharacterSelection: selection => {
+    if (!selection || state.quiz) return false;
+    for (const script of SCRIPTS) {
+      const values = Array.isArray(selection[script]) ? selection[script] : [];
+      state.selected[script] = new Set(values.filter(value => typeof value === 'string' && catalogMap[script].has(value)));
+    }
+    unlockedWordsCache = null;
+    render();
+    save();
+    document.dispatchEvent(new Event('ktf:selectionchange'));
+    return true;
+  },
   isQuizActive: () => Boolean(state.quiz),
   isSelectionActive: () => Boolean(selectionStroke),
   applySettings: settings => {

@@ -6,6 +6,7 @@ playwright-report/
 .env.*
 !.env.example
 .supabase/
+supabase/.temp/
 .DS_Store
 
 # Personal collection exports and one-off correction tools (local only)

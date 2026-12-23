@@ -687,6 +687,7 @@
   }
   let dragState = null;
   let pointerHandled = null;
+  let intentionalTap = () => true;
   function toggleTile(id) {
     if (selected.has(id)) selected.delete(id);
     else selected.add(id);
@@ -708,6 +709,7 @@
   }
   function attach() {
     restoreSessionOptions();
+    intentionalTap = window.KTFTapGuard?.($('customItems')) || intentionalTap;
     $('openCustomButton').addEventListener('click',open);
     $('mangaOpenCustom').addEventListener('click',open);
     $('customBack').addEventListener('click',()=>close());
@@ -737,6 +739,7 @@
       }
       const tile = event.target.closest('[data-custom-tile]');
       if (!tile) return;
+      if (!intentionalTap(event)) return;
       if (pointerHandled && pointerHandled.id === tile.dataset.customTile && Date.now() - pointerHandled.time < 650) {
         pointerHandled = null;
         return;
@@ -744,7 +747,7 @@
       toggleTile(tile.dataset.customTile);
     });
     $('customItems').addEventListener('pointerdown',event => {
-      if (event.button !== 0 || event.target.closest('[data-custom-edit]') || event.target.closest('[data-custom-tile]') === null) return;
+      if (event.button !== 0 || event.pointerType !== 'mouse' || event.target.closest('[data-custom-edit]') || event.target.closest('[data-custom-tile]') === null) return;
       const tile = event.target.closest('[data-custom-tile]');
       dragState = {value:!selected.has(tile.dataset.customTile),seen:new Set()};
       applyDrag(tile);

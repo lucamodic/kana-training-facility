@@ -1,6 +1,24 @@
 "use strict";
 (() => {
   const $=id=>document.getElementById(id);
+  window.KTFTapGuard=root=>{
+    let touch=null;
+    const moved=()=>{if(touch)touch.moved=true;};
+    root.addEventListener('pointerdown',event=>{
+      if(event.pointerType==='mouse'||!event.isPrimary){touch=null;return;}
+      touch={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+    },{passive:true});
+    root.addEventListener('pointermove',event=>{
+      if(touch&&event.pointerId===touch.id&&Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>10)touch.moved=true;
+    },{passive:true});
+    root.addEventListener('pointercancel',event=>{if(touch&&event.pointerId===touch.id)touch.moved=true;},{passive:true});
+    window.addEventListener('scroll',moved,{passive:true,capture:true});
+    return event=>{
+      const last=touch;touch=null;
+      if(!last||event.detail===0)return true;
+      return !last.moved;
+    };
+  };
   const positions=new Map();
   let current='setupScreen', pending=false, restoring=false, library='kana';
   const routes={setupScreen:'homeLink',mangaScreen:'openMangaButton'};

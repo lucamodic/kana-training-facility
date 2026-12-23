@@ -196,6 +196,153 @@ const kanjiRows = `
 力|chikara,ryoku,riki|strength|Everyday life
 好|su,kou|like|Everyday life
 何|nani,nan,ka|what|Everyday life
+線|sen|line|Travel: transport
+乗|no,jou|ride; board|Travel: transport
+降|o,kou,fu|get off; descend|Travel: transport
+切|ki,setsu,sai|cut|Travel: transport
+改|kai,arata|revise; inspect|Travel: transport
+札|fuda,satsu|ticket; card; banknote|Travel: transport
+港|minato,kou|port; harbor|Travel: transport
+鉄|tetsu|iron; railway|Travel: transport
+幹|kan,miki|trunk; main line|Travel: transport
+符|fu|ticket; token|Travel: transport
+換|ka,kan|exchange; transfer|Travel: transport
+片|kata,hen|one side; piece|Travel: transport
+往|ou|going|Travel: transport
+復|fuku|return; restore|Travel: transport
+発|hatsu,hotsu|depart; emit|Travel: transport
+着|tsu,chaku,ki|arrive; wear|Travel: transport
+便|bin,ben,tayo|flight; convenience|Travel: transport
+飛|to,hi|fly|Travel: transport
+機|ki,hata|machine; aircraft|Travel: transport
+船|fune,sen|ship; boat|Travel: transport
+旅|tabi,ryo|trip; travel|Travel: transport
+荷|ni,ka|luggage; load|Travel: transport
+号|gou|number; issue|Travel: transport
+席|seki|seat|Travel: transport
+指|yubi,sa,shi|finger; point|Travel: transport
+定|sada,tei,jou|fixed; set|Travel: transport
+路|ro,ji|road; route|Travel: transport
+橋|hashi,kyou|bridge|Travel: transport
+通|too,tsuu,kayo|pass through; commute|Travel: transport
+送|oku,sou|send|Travel: transport
+迎|muka,gei|welcome; pick up|Travel: transport
+遅|oso,chi|late; slow|Travel: transport
+早|haya,sou|early; fast|Travel: transport
+予|yo|beforehand|Travel: transport
+約|yaku|promise; approximately|Travel: transport
+止|to,shi|stop; halt|Travel: signs & services
+禁|kin|prohibition|Travel: signs & services
+危|abu,ki|danger|Travel: signs & services
+険|ken,kewa|steep; risky|Travel: signs & services
+急|iso,kyuu|hurry; urgent|Travel: signs & services
+非|hi|not; non-|Travel: signs & services
+常|tsune,jou|usual; normal|Travel: signs & services
+注|chuu,soso|pour; attention|Travel: signs & services
+意|i|mind; intention|Travel: signs & services
+押|o,ou|push|Travel: signs & services
+引|hi,in|pull|Travel: signs & services
+開|a,hira,kai|open|Travel: signs & services
+閉|shi,to,hei|shut; closed|Travel: signs & services
+使|tsuka,shi|use|Travel: signs & services
+用|you,mochi|use; business|Travel: signs & services
+煙|kemuri,en|smoke|Travel: signs & services
+案|an|plan; guide|Travel: signs & services
+内|uchi,nai|inside; within|Travel: signs & services
+受|u,ju|receive|Travel: signs & services
+付|tsu,fu|attach|Travel: signs & services
+係|kakari,kei|person in charge|Travel: signs & services
+員|in|member; staff|Travel: signs & services
+所|tokoro,sho,jo|place|Travel: signs & services
+室|shitsu,muro|room|Travel: signs & services
+階|kai|floor; storey|Travel: signs & services
+段|dan|step; stairs|Travel: signs & services
+地|chi,ji|ground; earth|Travel: signs & services
+番|ban|number; turn|Travel: signs & services
+交|kou,ma,ka|mix; exchange|Travel: signs & services
+警|kei|warn; police|Travel: signs & services
+察|satsu|inspect; observe|Travel: signs & services
+洗|ara,sen|wash|Travel: signs & services
+公|kou,ooyake|public|Travel: signs & services
+園|en,sono|park; garden|Travel: signs & services
+寺|tera,ji|temple|Travel: signs & services
+神|kami,shin,jin|god; spirit|Travel: signs & services
+社|yashiro,sha|shrine; company|Travel: signs & services
+宿|yado,shuku|lodging|Travel: signs & services
+館|kan,yakata|building; hall|Travel: signs & services
+部|bu,he|part; section|Travel: signs & services
+屋|ya,oku|shop; roof|Travel: signs & services
+島|shima,tou|island|Travel: signs & services
+都|to,tsu,miyako|capital; metropolis|Travel: signs & services
+県|ken|prefecture|Travel: signs & services
+市|shi,ichi|city; market|Travel: signs & services
+区|ku|ward; district|Travel: signs & services
+京|kyou,kei|capital city|Travel: signs & services
+近|chika,kin|near|Travel: signs & services
+遠|too,en|far|Travel: signs & services
+方|kata,hou|direction; way|Travel: signs & services
+向|mu,kou|face toward|Travel: signs & services
+待|ma,tai|wait|Travel: signs & services
+合|a,gou,ai|fit; meet|Travel: signs & services
+願|nega,gan|request; wish|Travel: signs & services
+丈|jou,take|length; sturdy|Travel: signs & services
+夫|otto,fu,fuu|husband; man|Travel: signs & services
+英|ei|English; excellent|Travel: signs & services
+売|u,bai|sell|Travel: shopping & money
+値|ne,atai,chi|price; value|Travel: shopping & money
+税|zei|tax|Travel: shopping & money
+料|ryou|fee; material|Travel: shopping & money
+無|na,mu,bu|nothing; without|Travel: shopping & money
+有|a,yuu,u|have; exist|Travel: shopping & money
+現|gen,arawa|present; actual|Travel: shopping & money
+会|a,kai,e|meet; meeting|Travel: shopping & money
+計|kei,haka|measure; total|Travel: shopping & money
+免|men,manuga|exemption|Travel: shopping & money
+営|ei,itona|operate; commerce|Travel: shopping & money
+業|gyou,gou,waza|industry; work|Travel: shopping & money
+準|jun|standard; level|Travel: shopping & money
+備|bi,sona|prepare; equip|Travel: shopping & money
+割|wa,wari,katsu|divide; discount|Travel: shopping & money
+払|hara,futsu|pay|Travel: shopping & money
+両|ryou|both|Travel: shopping & money
+替|ka,tai|exchange; replace|Travel: shopping & money
+品|shina,hin|goods; item|Travel: shopping & money
+袋|fukuro,tai|bag|Travel: shopping & money
+箱|hako|box|Travel: shopping & money
+銀|gin|silver|Travel: shopping & money
+枚|mai|sheet (counter)|Travel: shopping & money
+個|ko|piece (counter)|Travel: shopping & money
+肉|niku|meat|Travel: food & health
+魚|sakana,uo,gyo|fish|Travel: food & health
+米|kome,bei,mai|rice|Travel: food & health
+茶|cha,sa|tea|Travel: food & health
+酒|sake,shu|alcohol; sake|Travel: food & health
+飯|meshi,han|meal; cooked rice|Travel: food & health
+菜|na,sai|vegetable; greens|Travel: food & health
+野|no,ya|field|Travel: food & health
+牛|ushi,gyuu|cow; beef|Travel: food & health
+豚|buta,ton|pig; pork|Travel: food & health
+鳥|tori,chou|bird|Travel: food & health
+卵|tamago,ran|egg|Travel: food & health
+麺|men|noodles|Travel: food & health
+味|aji,mi|taste; flavor|Travel: food & health
+甘|ama,kan|sweet|Travel: food & health
+辛|kara,shin|spicy; hot|Travel: food & health
+氷|koori,hyou|ice|Travel: food & health
+塩|shio,en|salt|Travel: food & health
+油|abura,yu|oil|Travel: food & health
+皿|sara|plate; dish|Travel: food & health
+箸|hashi|chopsticks|Travel: food & health
+冷|tsume,hi,rei|cold; chill|Travel: food & health
+温|atata,on|warm|Travel: food & health
+薬|kusuri,yaku|medicine|Travel: food & health
+病|yamai,byou|illness|Travel: food & health
+院|in|institution|Travel: food & health
+医|i|doctor; healing|Travel: food & health
+者|mono,sha|someone; person|Travel: food & health
+痛|ita,tsuu|pain|Travel: food & health
+熱|atsu,netsu|heat; fever|Travel: food & health
+局|kyoku|bureau; office|Travel: food & health
 `.trim();
 const kanjiEntries = kanjiRows.split('\n').map(line => {
   const [kana, readings, meaning, category] = line.split('|');
@@ -213,7 +360,11 @@ const LABELS_KANJI = {
   'Nature': ['Nature', 'The world around you'],
   'Time & calendar': ['Time & calendar', 'Days, seasons, and hours'],
   'Places & directions': ['Places & directions', 'Finding your way'],
-  'Everyday life': ['Everyday life', 'Common nouns, verbs, and adjectives']
+  'Everyday life': ['Everyday life', 'Common nouns, verbs, and adjectives'],
+  'Travel: transport': ['Travel: transport', 'Stations, airports, tickets, and trips'],
+  'Travel: signs & services': ['Travel: signs & services', 'Public signs, places, and help'],
+  'Travel: shopping & money': ['Travel: shopping & money', 'Prices, payments, and shops'],
+  'Travel: food & health': ['Travel: food & health', 'Restaurants, menus, and pharmacies']
 };
 
 // Curated offline word bank; Japanese | romaji | accepted English meanings, separated by semicolons.
@@ -446,6 +597,38 @@ const mixedWordRows = `
 友達とゲームをする|tomodachi to geemu o suru|play games with a friend|jugar videojuegos con un amigo
 今日はパンを食べる|kyou wa pan o taberu|eat bread today|comer pan hoy
 この人は先生|kono hito wa sensei|this person is a teacher|esta persona es profesora
+`.trim();
+const travelWordRows = `
+地下鉄|chikatetsu|subway;metro|metro;subte
+新幹線|shinkansen|bullet train;shinkansen|tren bala;shinkansen
+空港|kuukou|airport|aeropuerto
+切符|kippu|ticket|boleto;billete
+改札口|kaisatsuguchi|ticket gate|acceso a los andenes;molinete
+入口|iriguchi|entrance|entrada
+出口|deguchi|exit|salida
+非常口|hijouguchi|emergency exit|salida de emergencia
+乗り換え|norikae|transfer;change trains|transbordo;combinación
+片道|katamichi|one way;one-way|ida;solo ida
+往復|oufuku|round trip|ida y vuelta
+いくらですか|ikura desu ka|how much is it;how much does it cost|cuánto cuesta;cuánto es
+無料|muryou|free;free of charge|gratis
+有料|yuuryou|paid;fee required|de pago;pago
+現金|genkin|cash|efectivo
+会計|kaikei|bill;check;payment|cuenta;pago
+免税|menzei|tax free;duty free|libre de impuestos
+営業中|eigyouchuu|open;open for business|abierto
+準備中|junbichuu|in preparation;temporarily closed|en preparación;cerrado temporalmente
+定休日|teikyuubi|regular closing day;regular holiday|día habitual de cierre;día de cierre
+お手洗い|otearai|restroom;toilet|baño
+禁煙|kinen|no smoking|prohibido fumar
+病院|byouin|hospital|hospital
+薬局|yakkyoku|pharmacy|farmacia
+交番|kouban|police box|puesto policial;puesto de policía
+お願いします|onegai shimasu|please|por favor
+どこですか|doko desu ka|where is it|dónde está
+これをください|kore o kudasai,kore wo kudasai|this please;I would like this|quiero esto por favor;esto por favor
+大丈夫です|daijoubu desu|it is okay;I am fine|está bien;estoy bien
+英語|eigo|english;english language|inglés;idioma inglés
 `.trim();
 // More everyday katakana vocabulary: travel, food, clothing, devices, and more.
 // Each entry has its own Spanish meaning; all spellings remain selectable/offline.
@@ -995,8 +1178,18 @@ const words = [
     const [kana, readings, meanings, meaningsEs] = line.split('|');
     return { id: `word:mixed:${i}`, kana, answer: meanings.split(';')[0],
       meanings: meanings.split(';'), meaningsEs: meaningsEs.split(';'), readings: readings.split(','), kind: 'word' };
+  }),
+  ...travelWordRows.split('\n').map((line, i) => {
+    const [kana, readings, meanings, meaningsEs] = line.split('|');
+    return { id: `word:travel:${i}`, kana, answer: meanings.split(';')[0],
+      meanings: meanings.split(';'), meaningsEs: meaningsEs.split(';'), readings: readings.split(','), kind: 'word', travel: true };
   })
 ];
+const TRAVEL_KANJI_CATEGORIES = new Set(['Travel: transport','Travel: signs & services','Travel: shopping & money','Travel: food & health']);
+const TRAVEL_CORE_KANJI = ['駅','新','大','電','車','空','入','出','口','東','西','南','北','左','右','上','下','道','円','金','高','安','買','店','食','飲','水','男','女','日','本','語','中','休','手'];
+const TRAVEL_EXISTING_WORDS = new Set(['駅','電車','コンビニ','すみません','わかりません','日本語']);
+const travelKanji = () => catalog.kanji.filter(item => TRAVEL_KANJI_CATEGORIES.has(item.category) || TRAVEL_CORE_KANJI.includes(item.kana)).map(item => item.kana);
+const travelWords = () => words.filter(word => word.travel || TRAVEL_EXISTING_WORDS.has(word.kana));
 
 const KANJI_COMPOUNDS = {
   '日本語': {parts:[['日','ni'],['本','hon'],['語','go']]},
@@ -1032,7 +1225,34 @@ const KANJI_COMPOUNDS = {
   '入る': {parts:[['入','hai']]},
   '帰る': {parts:[['帰','kae']]},
   '食べる': {parts:[['食','ta']]},
-  '好き': {parts:[['好','su']]}
+  '好き': {parts:[['好','su']]},
+  '地下鉄': {parts:[['地','chi'],['下','ka'],['鉄','tetsu']]},
+  '新幹線': {parts:[['新','shin'],['幹','kan'],['線','sen']]},
+  '空港': {parts:[['空','kuu'],['港','kou']]},
+  '切符': {parts:[['切','kip'],['符','pu']]},
+  '改札口': {parts:[['改','kai'],['札','satsu'],['口','guchi']],note:'rendaku'},
+  '入口': {parts:[['入','iri'],['口','guchi']],note:'rendaku'},
+  '出口': {parts:[['出','de'],['口','guchi']],note:'rendaku'},
+  '非常口': {parts:[['非','hi'],['常','jou'],['口','guchi']],note:'rendaku'},
+  '乗り換え': {parts:[['乗','no'],['換','ka']]},
+  '片道': {parts:[['片','kata'],['道','michi']]},
+  '往復': {parts:[['往','ou'],['復','fuku']]},
+  '無料': {parts:[['無','mu'],['料','ryou']]},
+  '有料': {parts:[['有','yuu'],['料','ryou']]},
+  '現金': {parts:[['現','gen'],['金','kin']]},
+  '会計': {parts:[['会','kai'],['計','kei']]},
+  '免税': {parts:[['免','men'],['税','zei']]},
+  '営業中': {parts:[['営','ei'],['業','gyou'],['中','chuu']]},
+  '準備中': {parts:[['準','jun'],['備','bi'],['中','chuu']]},
+  '定休日': {parts:[['定','tei'],['休','kyuu'],['日','bi']],note:'rendaku'},
+  'お手洗い': {parts:[['手','te'],['洗','ara']]},
+  '禁煙': {parts:[['禁','kin'],['煙','en']]},
+  '病院': {parts:[['病','byou'],['院','in']]},
+  '薬局': {parts:[['薬','yak'],['局','kyoku']]},
+  '交番': {parts:[['交','kou'],['番','ban']]},
+  'お願いします': {parts:[['願','nega']]},
+  '大丈夫です': {parts:[['大','dai'],['丈','jou'],['夫','bu']],note:'rendaku'},
+  '英語': {parts:[['英','ei'],['語','go']]}
 };
 const KANJI_CONTEXT = {店:'mise',私:'watashi',山:'yama',川:'kawa',水:'mizu',海:'umi',空:'sora',花:'hana',本:'hon',車:'kuruma',家:'ie',男:'otoko',女:'onna',人:'hito',月:'tsuki',日:'hi',雨:'ame',春:'haru',夏:'natsu',秋:'aki',冬:'fuyu',右:'migi',左:'hidari',上:'ue',下:'shita',中:'naka',外:'soto',駅:'eki',朝:'asa',天:'ten',気:'ki',金:'kane',子:'ko'};
 const KANJI_COMPOUND_KEYS = Object.keys(KANJI_COMPOUNDS).sort((a,b)=>b.length-a.length);
@@ -1137,7 +1357,7 @@ const ES_STATIC = {
   'Burgundy':'Bordó', 'Midnight':'Medianoche', 'Trans Pride':'Orgullo trans', 'Bi Pride':'Orgullo bi',
   'Nonbinary Pride':'Orgullo no binario', 'Lesbian Pride':'Orgullo lésbico', 'Language':'Idioma',
   'Word Challenge':'Desafío de palabras',
-  'Tap a character or drag your mouse or finger across tiles to select or deselect several.':'Tocá un carácter o arrastrá el mouse o el dedo para marcar o desmarcar varios.',
+  'Tap a character to select it. With a mouse, drag across tiles to select or deselect several.':'Tocá un carácter para marcarlo. Con el mouse, arrastrá sobre varios para marcarlos o desmarcarlos.',
   'Select all':'Seleccionar todo', 'Clear all':'Borrar todo', 'Random 10':'10 al azar',
   'characters on this tab':'caracteres en esta pestaña',
   'YOUR SELECTION':'TU SELECCIÓN', 'YOUR LITTLE STUDY TIMER':'TU TEMPORIZADOR',
@@ -1544,6 +1764,212 @@ writing|escritura
 year|año
 yen|yen
 yesterday|ayer
+line|línea
+ride|subir
+board|abordar
+get off|bajar
+descend|descender
+cut|cortar
+revise|modificar
+inspect|revisar
+ticket|boleto
+card|tarjeta
+banknote|billete
+port|puerto
+harbor|muelle
+iron|hierro
+railway|ferrocarril
+trunk|tronco
+main line|línea principal
+token|ficha
+exchange|intercambiar
+transfer|transbordar
+one side|un lado
+piece|trozo
+going|ida
+restore|restaurar
+depart|partir
+emit|emitir
+arrive|llegar
+wear|vestir
+flight|vuelo
+convenience|conveniencia
+fly|volar
+machine|máquina
+aircraft|avión
+trip|viaje
+travel|viajar
+luggage|equipaje
+load|carga
+number|número
+issue|edición
+seat|asiento
+finger|dedo
+point|señalar
+fixed|fijo
+set|establecido
+route|recorrido
+bridge|puente
+pass through|pasar
+commute|ir y venir
+send|enviar
+welcome|recibir
+pick up|ir a buscar
+late|tarde
+slow|lento
+early|temprano
+fast|rápido
+beforehand|de antemano
+promise|promesa
+approximately|aproximadamente
+stop|detenerse
+halt|parar
+prohibition|prohibición
+danger|peligro
+steep|empinado
+risky|riesgoso
+hurry|apurarse
+urgent|urgente
+not|no
+non-|sin
+usual|habitual
+normal|normal
+pour|verter
+attention|atención
+mind|mente
+intention|intención
+push|empujar
+pull|tirar
+open|abrir
+shut|cerrar
+closed|cerrado
+use|usar
+business|asunto
+smoke|humo
+plan|plan
+guide|guía
+within|interior
+receive|recibir
+attach|adjuntar
+person in charge|encargado
+member|miembro
+staff|personal
+place|sitio
+floor|piso
+storey|planta
+step|escalón
+stairs|escaleras
+ground|suelo
+turn|turno
+mix|mezclar
+warn|advertir
+police|policía
+observe|observar
+wash|lavar
+public|público
+park|parque
+garden|jardín
+temple|templo
+god|dios
+shrine|santuario
+company|empresa
+lodging|alojamiento
+building|edificio
+hall|salón
+section|sección
+roof|techo
+capital|capital
+metropolis|metrópolis
+prefecture|prefectura
+city|ciudad
+market|mercado
+ward|barrio
+district|distrito
+capital city|ciudad capital
+far|lejos
+direction|dirección
+face toward|orientarse hacia
+wait|esperar
+fit|encajar
+meet|reunirse
+request|pedido
+wish|deseo
+length|longitud
+sturdy|resistente
+husband|esposo
+English|inglés
+excellent|excelente
+sell|vender
+price|precio
+value|valor
+tax|impuesto
+fee|tarifa
+material|material
+nothing|nada
+without|sin costo
+have|tener
+exist|existir
+present|presente
+actual|real
+meeting|reunión
+measure|medir
+total|total
+exemption|exención
+operate|operar
+commerce|comercio
+industry|industria
+work|trabajo
+standard|estándar
+level|nivel
+prepare|preparar
+equip|equipar
+divide|dividir
+discount|descuento
+pay|pagar
+both|ambos
+replace|reemplazar
+goods|mercadería
+item|artículo
+bag|bolsa
+silver|plata
+sheet (counter)|hoja (contador)
+piece (counter)|unidad (contador)
+rice|arroz
+alcohol|alcohol
+sake|sake
+meal|comida
+cooked rice|arroz cocido
+vegetable|verdura
+greens|hojas verdes
+field|campo
+beef|carne vacuna
+pig|cerdo
+pork|carne de cerdo
+noodles|fideos
+taste|gusto
+flavor|sabor
+sweet|dulce
+spicy|picante
+hot|picoso
+ice|hielo
+oil|aceite
+plate|plato
+dish|fuente
+chopsticks|palillos
+cold|frío
+chill|enfriar
+warm|cálido
+medicine|medicamento
+illness|enfermedad
+institution|institución
+doctor|médico
+healing|curación
+someone|alguien
+pain|dolor
+heat|calor
+fever|fiebre
+bureau|oficina pública
+office|despacho
 `.trim();
 const ES_GLOSS = Object.fromEntries(glossTable.split('\n').map(s => s.split('|')));
 const toSpanish = english => english.split(';').map(term => ES_GLOSS[term.trim()] || term.trim()).join('; ');
@@ -1558,10 +1984,14 @@ const localKanjiCategory = {
   'Nature':['Naturaleza','El mundo que te rodea'],
   'Time & calendar':['Tiempo y calendario','Días, estaciones y horas'],
   'Places & directions':['Lugares y direcciones','Para orientarte'],
-  'Everyday life':['Vida cotidiana','Sustantivos, verbos y adjetivos frecuentes']
+  'Everyday life':['Vida cotidiana','Sustantivos, verbos y adjetivos frecuentes'],
+  'Travel: transport':['Viaje: transporte','Estaciones, aeropuertos, boletos y trayectos'],
+  'Travel: signs & services':['Viaje: carteles y servicios','Carteles públicos, lugares y ayuda'],
+  'Travel: shopping & money':['Viaje: compras y dinero','Precios, pagos y tiendas'],
+  'Travel: food & health':['Viaje: comida y salud','Restaurantes, menús y farmacias']
 };
 const STATIC_SELECTOR = [
-  '#brandSubtitle','#offlineText','#themeCaption','#browserReady','.theme-menu-label','.palette-name','#languageCaption',
+  '#brandSubtitle','#themeCaption','#browserReady','.theme-menu-label','.palette-name','#languageCaption',
   '#wordsLaunchText','#wordChallengeHelp','.browser-url','#dragHint','#randomTen','#selectedUnit','.side-label','.timer-card-title',
   '#rapidFireTitle','#rapidFireSubtitle','#rapidFireSecondsLabel','#rapidFireSecondsUnit','#rapidFireHelp','#rapidFireError',
   '#printedLabel','#checkButton','#skipButton','#guidedCaption','#finishLessonButton',
@@ -1630,7 +2060,7 @@ const state = {
   storageOk: true, quiz: null, lastSummary: null, reviewSelection: new Set()
 };
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const normalized = value => String(value || '').normalize('NFKC').toLowerCase().trim().replace(/[\s\-_'’.,!?。]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const normalized = value => String(value || '').normalize('NFKC').toLowerCase().trim().replace(/[\s\-_'’.,!?¿¡。]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const shuffle = input => {
   const result = [...input];
   for (let i = result.length - 1; i > 0; i--) {
@@ -1871,6 +2301,8 @@ function refreshSelectionSummary() {
   $('mixedWordExamples').textContent = multi.length
     ? (state.language === 'es' ? 'Ej.: ' : 'e.g. ') + multi.slice(0, 3).map(word => word.kana).join(' · ')
     : (state.language === 'es' ? 'Seleccioná caracteres de otras pestañas para desbloquear palabras mixtas.' : 'Select characters from other tabs to unlock mixed-script words.');
+  $('travelWordsCount').textContent = travelWords().length;
+  $('travelWordsLabel').textContent = state.language === 'es' ? 'Practicar Travel Essentials' : 'Practice Travel Essentials';
   $('wordCountDescription').textContent = unlocked.length
     ? t('wordReady',{count:unlocked.length,word:unlocked.length===1?t('wordSingular'):t('wordPlural')})
     : t('wordLocked');
@@ -1922,6 +2354,8 @@ function render() {
   $('selectAll').textContent = filtered ? t('chooseVisible') : (state.language==='es'?'Seleccionar todo':'Select all');
   $('clearAll').textContent = filtered ? t('clearVisible') : (state.language==='es'?'Borrar todo':'Clear all');
   $('randomTen').disabled = !visible.length;
+  $('travelPreset').hidden = script !== 'kanji';
+  $('travelPreset').title = state.language === 'es' ? 'Agregar a tu selección los kanjis útiles para viajar a Japón' : 'Add the kanji you will see on a trip to Japan to your selection';
   const categoryNames = script === 'kanji' ? LABELS_KANJI : Object.fromEntries(Object.entries(labels).filter(([key]) => key !== 'extra' || script === 'katakana'));
   let html = '';
   for (const [category, [title, description]] of Object.entries(categoryNames)) {
@@ -2487,8 +2921,8 @@ $('search').addEventListener('input',render);
 // the active pointer, then save / update counters once the stroke finishes.
 let selectionStroke = null;
 let lastConsumedClick = null;
-let touchScrollFrame = null;
 const categoriesEl = $('categories');
+const intentionalTileTap = window.KTFTapGuard(categoriesEl);
 function paintSelectionTile(tile) {
   const stroke = selectionStroke;
   if (!stroke || !tile || !categoriesEl.contains(tile) || !tile.classList.contains('kana-tile')) return;
@@ -2517,8 +2951,6 @@ function endSelectionStroke(event) {
   if (!selectionStroke || (event && event.pointerId !== selectionStroke.pointerId)) return;
   const oldStroke = selectionStroke;
   selectionStroke = null;
-  if (touchScrollFrame !== null) cancelAnimationFrame(touchScrollFrame);
-  touchScrollFrame = null;
   // Pointer-generated click after a paint stroke must not toggle the first tile again.
   lastConsumedClick = {pointerId:oldStroke.pointerId, kana:oldStroke.firstKana, when:performance.now()};
   if (categoriesEl.hasPointerCapture?.(oldStroke.pointerId)) {
@@ -2527,9 +2959,7 @@ function endSelectionStroke(event) {
   if (oldStroke.seen.size) selectionChanged();
 }
 categoriesEl.addEventListener('pointerdown', event => {
-  // Native touch scrolling is disabled only on tiles; users can still scroll
-  // from headings, gaps and the rest of the page. Touch drags paint like mouse drags.
-  if (!event.isPrimary || event.button !== 0) return;
+  if (!event.isPrimary || event.button !== 0 || event.pointerType !== 'mouse') return;
   const tile = event.target.closest('.kana-tile');
   if (!tile || !categoriesEl.contains(tile)) return;
   event.preventDefault();
@@ -2541,27 +2971,6 @@ categoriesEl.addEventListener('pointerdown', event => {
   };
   paintSelectionTile(tile);
   categoriesEl.setPointerCapture(event.pointerId);
-  // Autoscroll while a finger stays near the viewport edge, so long grids
-  // remain navigable without releasing the swipe selection.
-  if (event.pointerType === 'touch') {
-    const scrollDuringPaint = () => {
-      const stroke = selectionStroke;
-      if (!stroke || stroke.pointerId !== event.pointerId) { touchScrollFrame = null; return; }
-      const vHeight = window.visualViewport?.height || window.innerHeight;
-      const lowerEdge = vHeight - 72;
-      const y = stroke.last.y;
-      const speed = y < 72 ? -Math.min(14, (72 - y) / 5) : y > lowerEdge ? Math.min(14, (y - lowerEdge) / 5) : 0;
-      if (speed) {
-        const oldScroll = window.scrollY;
-        window.scrollBy(0,speed);
-        if (window.scrollY !== oldScroll) {
-          paintSelectionTile(document.elementFromPoint(stroke.last.x,stroke.last.y)?.closest('.kana-tile'));
-        }
-      }
-      touchScrollFrame = requestAnimationFrame(scrollDuringPaint);
-    };
-    touchScrollFrame = requestAnimationFrame(scrollDuringPaint);
-  }
 });
 categoriesEl.addEventListener('pointermove', event => {
   if (!selectionStroke || selectionStroke.pointerId !== event.pointerId) return;
@@ -2583,6 +2992,7 @@ categoriesEl.addEventListener('click',e => {
   const button = e.target.closest('button[data-action]');
   if (!button) return;
   if (button.dataset.action === 'toggle') {
+    if (!intentionalTileTap(e)) return;
     // Pointer interactions (including taps) were processed at pointerdown.
     // Keep keyboard / accessibility clicks working (detail === 0).
     if (e.detail !== 0 && lastConsumedClick && performance.now() - lastConsumedClick.when < 1200 &&
@@ -2628,8 +3038,7 @@ $('wordLibraryDialog').addEventListener('click',event=>{if(event.target===$('wor
 $('closeWordsDialog').addEventListener('click', () => $('wordsDialog').close());
 $('cancelWordsDialog').addEventListener('click', () => $('wordsDialog').close());
 $('wordsDialog').addEventListener('click', e => { if (e.target === $('wordsDialog')) $('wordsDialog').close(); });
-$('wordsButton').addEventListener('click', () => {
-  // Keep the dialog visible if the session setting is invalid, so the user can fix it in the sidebar.
+function wordSessionSettingsValid() {
   if (state.timerSetting === 'guesses' && configuredGuessLimit() === null) {
     $('wordsDialog').close();
     toast(t('toastBadGuesses'));
@@ -2643,10 +3052,26 @@ $('wordsButton').addEventListener('click', () => {
     return;
   }
   if (state.rapidFireEnabled && configuredRapidFireSeconds() === null) {
-    $('wordsDialog').close(); toast(t('toastBadRapidFire')); $('rapidFireSeconds').focus(); return;
+    $('wordsDialog').close(); toast(t('toastBadRapidFire')); $('rapidFireSeconds').focus(); return false;
   }
+  return true;
+}
+$('wordsButton').addEventListener('click', () => {
+  if (!wordSessionSettingsValid()) return;
   $('wordsDialog').close();
   startQuiz('words');
+});
+$('travelWordsButton').addEventListener('click', () => {
+  if (!wordSessionSettingsValid()) return;
+  $('wordsDialog').close();
+  startQuiz('words', travelWords(), 'words');
+});
+$('travelPreset').addEventListener('click', () => {
+  if (state.script !== 'kanji') return;
+  const list = travelKanji();
+  const added = list.filter(kana => !state.selected.kanji.has(kana)).length;
+  updateSelection(list, 'add');
+  toast(state.language === 'es' ? `Travel Essentials: ${list.length} kanjis seleccionados (${added} nuevos)` : `Travel Essentials: ${list.length} kanji selected (${added} new)`);
 });
 $('guidedNext').addEventListener('click', advanceQuestion);
 $('stopButton').addEventListener('click', () => stopQuiz());
@@ -2693,6 +3118,8 @@ $('beginReview').addEventListener('click',beginReview);
 window.KTFBridge = {
   catalog,
   words,
+  travelKanji,
+  travelWords,
   renderKanjiBreakdown,
   eligibleWords,
   wordMeanings,

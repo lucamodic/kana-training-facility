@@ -13,25 +13,26 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kana Training">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=32.1">
-  <script src="./romaji.js?v=32.1" defer></script>
-  <script src="./meaning.js?v=32.1" defer></script>
-  <script src="./study-ui.js?v=32.1" defer></script>
-  <script src="./app.js?v=32.1" defer></script>
-  <script src="./study-clock.js?v=32.1" defer></script>
-  <script src="./config.js?v=32.1" defer></script>
-  <script src="./cloud-sync.js?v=32.1" defer></script>
-  <script src="./learning-progress.js?v=32.1" defer></script>
-  <script src="./manga-cache.js?v=32.1" defer></script>
-  <script src="./manga-reader.js?v=32.1" defer></script>
-  <script src="./custom-collection.js?v=32.1" defer></script>
-  <script src="./packs.js?v=32.1" defer></script>
-  <script src="./mini-todo.js?v=32.1" defer></script>
-  <script src="./custom-json.js?v=32.1" defer></script>
-  <script src="./grammar-data.js?v=32.1" defer></script>
-  <script src="./grammar.js?v=32.1" defer></script>
-  <script src="./review-scheduler.js?v=32.1" defer></script>
-  <script src="./spaced-review.js?v=32.1" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=33.0">
+  <script src="./romaji.js?v=33.0" defer></script>
+  <script src="./meaning.js?v=33.0" defer></script>
+  <script src="./study-ui.js?v=33.0" defer></script>
+  <script src="./app.js?v=33.0" defer></script>
+  <script src="./study-clock.js?v=33.0" defer></script>
+  <script src="./config.js?v=33.0" defer></script>
+  <script src="./cloud-sync.js?v=33.0" defer></script>
+  <script src="./learning-progress.js?v=33.0" defer></script>
+  <script src="./manga-cache.js?v=33.0" defer></script>
+  <script src="./manga-reader.js?v=33.0" defer></script>
+  <script src="./custom-collection.js?v=33.0" defer></script>
+  <script src="./packs.js?v=33.0" defer></script>
+  <script src="./mini-todo.js?v=33.0" defer></script>
+  <script src="./custom-json.js?v=33.0" defer></script>
+  <script src="./grammar-data.js?v=33.0" defer></script>
+  <script src="./grammar.js?v=33.0" defer></script>
+  <script src="./review-scheduler.js?v=33.0" defer></script>
+  <script src="./spaced-review.js?v=33.0" defer></script>
+  <script src="./offline-readiness.js?v=33.0" defer></script>
 </head>
 <body>
   <header class="top">
@@ -138,12 +139,13 @@
           <div class="pack-list" id="packList"></div>
         </dialog>
         <div class="main-panel" id="characterPanel" role="tabpanel" aria-labelledby="tabHiragana">
-          <div class="panel-heading"><div><h2 id="selectionHeading">Choose your hiragana</h2><p class="subtle" id="dragHint">Tap a character or drag your mouse or finger across tiles to select or deselect several.</p></div></div>
+          <div class="panel-heading"><div><h2 id="selectionHeading">Choose your hiragana</h2><p class="subtle" id="dragHint">Tap a character to select it. With a mouse, drag across tiles to select or deselect several.</p></div></div>
           <div class="toolbar">
             <input id="search" class="search" type="search" placeholder="Search character, reading, or meaning…" aria-label="Filter characters">
             <button class="mini-button" id="selectAll" type="button">Select all</button>
             <button class="mini-button" id="clearAll" type="button">Clear all</button>
             <button class="mini-button" id="randomTen" type="button" title="Replace the current selection with up to 10 random visible characters">Random 10</button>
+            <button class="mini-button travel-preset-button" id="travelPreset" type="button" hidden><span aria-hidden="true">✈ </span><span id="travelPresetLabel">Travel Essentials</span></button>
           </div>
           <div id="categories"></div>
         </div>
@@ -439,7 +441,7 @@
       </div>
     </section>
   </main>
-  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v32.1</span></footer>
+  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v33.0</span></footer>
   <aside id="updateNotice" class="pwa-update-notice" role="status" aria-live="polite" aria-atomic="true" hidden>
     <span class="pwa-update-symbol" aria-hidden="true">✦</span>
     <div class="pwa-update-copy">
@@ -462,6 +464,7 @@
       <p class="progress-nickname-feedback" id="progressNicknameFeedback" role="status" aria-live="polite" hidden></p>
       <details class="progress-account-details" id="progressAccountDetails" hidden><summary id="progressAccountDetailsLabel">Account details</summary><div class="progress-account-details-inner"><div><span id="progressEmailLabel">Google email</span><strong id="progressEmail"></strong></div><button type="button" class="button-secondary" id="progressLogout">Sign out</button></div></details>
       <p class="progress-sync-help" id="progressSyncHelp"></p>
+      <section class="offline-readiness" id="offlineReadiness" aria-labelledby="offlineReadinessTitle"><div class="offline-readiness-head"><div><span class="eyebrow">✈ OFFLINE</span><h3 id="offlineReadinessTitle">Offline Readiness</h3></div><strong class="offline-readiness-badge" id="offlineReadinessBadge" data-state="checking" role="status" aria-live="polite">Checking…</strong></div><ul class="offline-readiness-list" id="offlineReadinessList"></ul><p class="offline-readiness-note" id="offlineReadinessNote" role="status" aria-live="polite" hidden></p><button type="button" class="button-secondary" id="offlinePrepare">Prepare for offline use</button></section>
       <div class="progress-next"><span class="eyebrow">✦ NEXT STEP</span><p id="progressRecommendation"></p></div>
       <div class="progress-heading"><h3 id="progressExamsHeading">Skill exams</h3><p id="progressNotice"></p></div>
       <div class="progress-exam-grid" id="progressExams"></div>
@@ -482,6 +485,7 @@
       <div class="words-unlocked"><span aria-hidden="true">✎</span><strong id="wordDialogCount">0</strong><span id="wordsUnlockedUnit">words unlocked</span></div>
       <p class="subtle" id="wordCountDescription">Select hiragana, katakana or kanji to unlock vocabulary.</p>
       <button type="button" class="word-library-launch" id="browseWordsButton" aria-haspopup="dialog" aria-controls="wordLibraryDialog"><span class="word-library-launch-icon" aria-hidden="true">▤</span><span id="browseWordsLabel">Browse unlocked vocabulary</span><span aria-hidden="true">↗</span></button>
+      <button type="button" class="word-library-launch travel-words-launch" id="travelWordsButton"><span class="word-library-launch-icon" aria-hidden="true">✈</span><span id="travelWordsLabel">Practice Travel Essentials</span><span class="words-count" id="travelWordsCount">0</span></button>
       <div class="mixed-words-info" aria-live="polite"><span class="mixed-words-label" id="mixedWordCount">0 mixed-script · 0 using all three scripts</span><span class="mixed-words-examples" id="mixedWordExamples">Select characters from other tabs to unlock mixed-script words.</span></div>
       <label class="small-label" for="wordAnswerMode">What would you like to guess?</label>
       <select class="setting-select" id="wordAnswerMode"><option value="meaning">English meaning</option><option value="reading">Romaji reading</option></select>

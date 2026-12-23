@@ -7,6 +7,9 @@
   const ownerKey = 'ktf-progress-active-user-v1';
   const nicknameKey = 'ktf-user-nickname-v1:';
   const pendingNicknameKey = 'ktf-user-nickname-pending-v1:';
+  const lastSyncKey = 'ktf-progress-last-sync-v1:';
+  const settingsChangedKey = 'ktf-settings-changed-at-v1';
+  let explicitSignOut = false;
   let owner = localStorage.getItem(ownerKey) || 'guest';
   let client = null;
   let user = null;
@@ -149,8 +152,29 @@
     notify();
     scheduleSync();
   }
+  function stampSettingsChange() {
+    try { localStorage.setItem(settingsChangedKey,JSON.stringify({owner,time:new Date().toISOString()})); } catch (_) {}
+  }
+  async function reconcileLocalSettings() {
+    let stamp = null;
+    try { const saved = JSON.parse(localStorage.getItem(settingsChangedKey) || 'null'); if (saved?.owner === owner && typeof saved.time === 'string') stamp = saved.time; } catch (_) {}
+    if (!stamp) return;
+    const settings = bridge.getSettings();
+    if (owner === 'guest' && !hasMeaningfulSettings(settings)) return;
+    const latest = latestSettings((await readAll()).filter(row => row.owner === owner));
+    if (latest && latest.time >= stamp) return;
+    if (latest && JSON.stringify(latest.payload) === JSON.stringify(settings)) return;
+    await putMany([{...newEvent('settings',settings),time:stamp}]);
+    lastSettings = JSON.stringify(settings);
+  }
+  function flushSettings() {
+    if (!settingsDirty) return;
+    clearTimeout(saveDebounce);
+    settingsChanged().catch(() => {});
+  }
   document.addEventListener('ktf:settingschange', () => {
     if (applying) return;
+    stampSettingsChange();
     settingsRevision++;
     settingsDirty = true;
     clearTimeout(saveDebounce);
@@ -227,10 +251,19 @@
     client.auth.onAuthStateChange((event,session) => {
       queueMicrotask(() => {
         if (session?.user?.id && session.user.id !== user?.id) setAccount(session.user).catch(() => {});
-        else if (event === 'SIGNED_OUT') setGuest().catch(() => {});
+        else if (event === 'SIGNED_OUT') {
+          if (explicitSignOut || owner === 'guest') setGuest().catch(() => {});
+          else markExpired();
+        }
       });
     });
     return client;
+  }
+  function markExpired() {
+    user = null;
+    status = navigator.onLine ? 'expired' : 'offline';
+    statusDetails = '';
+    notify();
   }
   async function setAccount(account) {
     user = account;
@@ -300,6 +333,7 @@
     syncing = (async () => {
       status = 'syncing';statusDetails='';notify();
       try {
+        await reconcileLocalSettings();
         await loadClient();
         await refreshAccountProfile();
         const remotes = await remoteEvents();
@@ -342,6 +376,7 @@
           if (error) throw error;
           await putMany(batch.map(row=>({...row,synced:true})));
         }
+        try { localStorage.setItem(lastSyncKey+owner,new Date().toISOString()); } catch (_) {}
         status='synced';statusDetails='';notify();
       } catch (error) {
         status='error';statusDetails=String(error.message || error);notify();
@@ -365,7 +400,8 @@
       if (error) throw error;
       if (data.session?.user) {
         if (user?.id !== data.session.user.id) await setAccount(data.session.user);
-      } else if (owner !== 'guest') await setGuest();
+        else await sync();
+      } else if (owner !== 'guest') markExpired();
       else {status='local';notify();}
     } catch (error) {status='error';statusDetails=String(error.message || error);notify();}
   }
@@ -377,8 +413,30 @@
     if (error) throw error;
   }
   async function signOut() {
-    if (client && navigator.onLine) await client.auth.signOut();
-    await setGuest();
+    explicitSignOut = true;
+    try {
+      if (client && navigator.onLine) await client.auth.signOut();
+      await setGuest();
+    } finally {
+      explicitSignOut = false;
+    }
+  }
+  async function pendingCount() {
+    return (await readAll()).filter(row => row.owner === owner && !row.synced).length;
+  }
+  async function checkStorage() {
+    const db = await openDb();
+    let indexedDb = false;
+    if (db) indexedDb = await new Promise(resolve => {
+      try {
+        const request = db.transaction('events','readonly').objectStore('events').count();
+        request.onsuccess = () => resolve(true);
+        request.onerror = () => resolve(false);
+      } catch (_) { resolve(false); }
+    });
+    let local = false;
+    try { localStorage.setItem('ktf-storage-probe-v1','1'); local = localStorage.getItem('ktf-storage-probe-v1') === '1'; localStorage.removeItem('ktf-storage-probe-v1'); } catch (_) {}
+    return {indexedDb,localStorage:local};
   }
   async function getAccessToken() {
     if (!user || !navigator.onLine) return null;
@@ -487,14 +545,16 @@
     return {pages,chapters,uploaded,downloaded:pages.length+chapters.length};
   }
   window.KTFCloud = {
-    addAttempt,getAttempts,addCustomEvent,addCustomEvents,getCustomEvents,addPackEvent,getPackEvents,signIn,signOut,sync,initialize,updateNickname,getNickname:nicknameForAccount,getAccessToken,
+    addAttempt,getAttempts,pendingCount,checkStorage,addCustomEvent,addCustomEvents,getCustomEvents,addPackEvent,getPackEvents,signIn,signOut,sync,initialize,updateNickname,getNickname:nicknameForAccount,getAccessToken,
     saveMangaPage,saveMangaChapter,deleteMangaPage,deleteMangaChapter,clearMangaLibrary,syncMangaLibrary,
     subscribe(callback){listeners.add(callback);return()=>listeners.delete(callback);},
-    getStatus(){return {status,details:statusDetails,user,owner,online:navigator.onLine};}
+    getStatus(){let lastSync=null;try{lastSync=localStorage.getItem(lastSyncKey+owner);}catch(_){}return {status,details:statusDetails,user,owner,online:navigator.onLine,lastSync,expired:status==='expired'};}
   };
   window.addEventListener('online',()=>{initialize().catch(()=>{});});
   window.addEventListener('offline',()=>{status='offline';notify();});
+  window.addEventListener('pagehide',flushSettings);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSettings();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)sync().catch(()=>{});});
   setInterval(()=>{if(navigator.onLine&&user)sync().catch(()=>{});},120000);
-  initialize().catch(()=>{});
+  reconcileLocalSettings().catch(()=>{}).finally(()=>{initialize().catch(()=>{});});
 })();

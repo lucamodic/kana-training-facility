@@ -159,7 +159,7 @@
   function examLabel(id) {if(id==='spaced-practice')return trans('Personalized practice','Práctica personalizada');if(id==='custom-practice')return trans('Custom practice','Práctica de mi colección');if(id==='exam-review')return trans('Exam mistakes practice','Repaso de errores');if(id==='grammar-practice')return L()==='es'?'Práctica de gramática':'Grammar practice';const def=byId[id];return def?def.name[L()==='es'?1:0]:id;}
   function statusText() {
     const s=cloud.getStatus();
-    const labels={offline:t('offline'),syncing:t('syncing'),synced:t('synced'),error:t('error'),local:t('local'),connecting:t('syncing')};
+    const labels={offline:t('offline'),syncing:t('syncing'),synced:t('synced'),error:t('error'),local:t('local'),connecting:t('syncing'),expired:trans('Session expired: sign in again to sync. Your progress stays on this device.','La sesión expiró: volvé a iniciar sesión para sincronizar. Tu progreso sigue guardado en este dispositivo.')};
     return labels[s.status] || t('local');
   }
   async function refresh() {
@@ -173,7 +173,7 @@
     get('progressAccountTitle').textContent=t('account');
     get('progressStatus').textContent=statusText();
     const auth=cloud.getStatus();
-    const cachedAccount=!auth.user && auth.owner!=='guest' && !auth.online;
+    const cachedAccount=!auth.user && auth.owner!=='guest';
     const hasAccount=Boolean(auth.user)||cachedAccount;
     const nickname=cloud.getNickname();
     get('progressUser').textContent=hasAccount?(nickname?profileText('greeting')+nickname:profileText('choose')):t('guest');
@@ -189,7 +189,9 @@
     get('progressNicknameCancel').textContent=profileText('cancel');
     get('progressNicknameHint').textContent=profileText('hint');
     if (!hasAccount) closeNicknameEditor();
-    get('progressLogin').hidden=hasAccount;
+    get('progressLogin').hidden=Boolean(auth.user)||(cachedAccount&&!auth.online);
+    get('progressLogin').disabled=!auth.online;
+    get('progressLogin').title=auth.online?'':trans('Needs an internet connection','Requiere conexión a Internet');
     get('progressLogout').hidden=!auth.user;
     get('progressSync').hidden=!auth.user;
     get('progressMangaSync').hidden=!auth.user;

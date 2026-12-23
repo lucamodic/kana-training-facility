@@ -1,4 +1,14 @@
-# Kana Training Facility v32.1
+# Kana Training Facility v33.0
+
+### Cambios de v33.0
+
+- En celulares, deslizar sobre los selectores de Hiragana, Katakana, Kanji y Custom ya no marca ni desmarca caracteres: solo un toque intencional cambia la selección. El arrastre con mouse sigue igual en computadora.
+- Service worker v33: archivos versionados desde caché, navegación con límite de espera y respaldo local, y mensajes para verificar o preparar los recursos sin conexión. Actualizar no borra IndexedDB ni localStorage.
+- Si la sesión de Supabase expira, la cuenta sigue recordada en el dispositivo y el progreso offline queda pendiente hasta volver a iniciar sesión. Solo «Cerrar sesión» pasa a modo invitado.
+- Los ajustes y selecciones guardan su hora local para que un snapshot más antiguo del servidor no los reemplace.
+- 147 kanjis nuevos para viajar en cuatro categorías «Travel» y 30 palabras nuevas de viaje. El botón «Travel Essentials» marca los kanjis de viaje y Word Challenge permite practicar las 36 palabras de viaje directamente.
+- Nuevo apartado «Offline Readiness» en Mi progreso, con el botón «Prepare for offline use».
+- Recursos y caché PWA actualizados a 33.0.
 
 ### Cambios de v32.1
 

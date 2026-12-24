@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 test.use({serviceWorkers:'allow',hasTouch:true,isMobile:true,viewport:{width:390,height:844}});
 const play=(page,accuracy)=>page.evaluate(accuracy=>{
   const click=selector=>{const button=document.querySelector(selector);button?.click();return Boolean(button);};
-  if(click('[data-tower=next]')||click('[data-tower=fight]')||click('[data-tower-relic]')||click('[data-tower-door]'))return;
+  if(click('[data-tower=next]')||click('[data-tower=fight]')||click('[data-tower-relic]')||click('[data-tower-door]')||click('[data-tower=leave]'))return;
   const options=[...document.querySelectorAll('#towerPanel .feed-option:not(:disabled)')];
   if(!options.length){click('[data-tower-action=strong]:not(:disabled)')||click('[data-tower-action=attack]');return;}
   const kit=KTFFeed.kit,line=document.querySelector('.tower-line strong').textContent,wanted=/«(.*)»/.exec(line)?.[1];
@@ -70,4 +70,58 @@ test('the study clock and the to-do can be closed and reopened on phones with ma
   await page.setViewportSize({width:320,height:568});
   expect(await page.evaluate(()=>['globalStudyClock','miniTodo'].every(id=>{const box=document.getElementById(id).getBoundingClientRect();return box.left>=0&&box.right<=innerWidth;}))).toBe(true);
   await page.screenshot({path:'test-results/widgets.png'});
+});
+test('the secret technique, the dojo, the album and the backup work',async({page})=>{
+  test.setTimeout(90000);
+  await page.addInitScript(()=>{Object.defineProperty(navigator,'canShare',{value:undefined});});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>dialog.accept());
+  await page.goto('/');await page.locator('#languageSelect').selectOption('en');
+  await page.evaluate(()=>{KTFFeed.kit.writeStore('tower-profile',KTFTowerWorld.profileOf({xp:700,clears:{bamboo:1}}));});
+  await page.locator('#openFeedButton').click();await page.locator('#towerStart').click();
+  await page.locator('[data-tower-tab=gear]').click();await page.locator('[data-tower-ally=bamboo]').click();
+  await expect(page.locator('[data-tower-ally=bamboo]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('[data-tower-ally=echo]')).toBeDisabled();
+  await page.locator('[data-tower-tab=explore]').click();await page.locator('[data-tower-dungeon=bamboo]').click();await page.locator('[data-tower-start=bamboo]').first().click();
+  await page.waitForTimeout(300);await page.locator('[data-tower=fight]').click();await expect(page.locator('[data-tower-action=secret]')).toHaveCount(0);
+  await page.evaluate(()=>{const run=KTFFeed.kit.readStore('tower');run.focus=8;KTFFeed.kit.writeStore('tower',run);});
+  await page.locator('#feedExit').click();await page.locator('[data-tower=continue]').click();
+  await page.waitForTimeout(300);await page.locator('[data-tower-action=secret]').click();
+  const surface=await page.locator('.tower-line strong').textContent();
+  const answer=await page.evaluate(surface=>{const item=KTFFeed.kit.deck().find(entry=>entry.surface===surface);return KTFTowerKana.puzzle(surface,item.readings.slice(0,2).sort((a,b)=>b.length-a.length)[0]).answer;},surface);
+  await page.waitForTimeout(300);
+  await page.locator('[data-tower-tile]:not(:disabled)').first().click();await page.waitForTimeout(80);
+  if(answer.length>1){await page.locator('[data-tower-tile="-1"]').click();await expect(page.locator('.tower-slots span').first()).toHaveText('');for(const part of answer)await page.evaluate(part=>[...document.querySelectorAll('[data-tower-tile]:not(:disabled)')].find(tile=>tile.textContent===part).click(),part);await expect(page.locator('.tower-feedback .is-right')).toBeVisible();}
+  expect((await stored(page)).focus).toBeLessThan(2);
+  await page.locator('#feedExit').click();await page.locator('[data-tower=dojo]').click();
+  for(let i=0;i<60&&!/✓ [3-9]/.test(await page.locator('#feedHud').textContent());i++){await page.evaluate(()=>document.querySelector('[data-tower=met]')?.click());await play(page,1);await page.waitForTimeout(260);}
+  await expect(page.locator('#feedHud')).toContainText(/✓ [3-9]/);
+  await page.locator('#feedExit').click();await page.locator('[data-tower-tab=album]').click();
+  await page.locator('[data-tower-filter=learning]').click();await page.locator('[data-tower-char]').first().click();await expect(page.locator('.tower-stats')).toContainText('Accuracy');
+  await page.locator('[data-tower=camp]').click();await page.locator('[data-tower-tab=guide]').click();
+  const saving=page.waitForEvent('download');await page.locator('[data-tower=export]').click();const file=await (await saving).path();
+  const before=await page.evaluate(()=>localStorage.getItem('ktf-feed-tower-profile-v1:guest'));
+  await page.evaluate(()=>{for(const name of ['tower-profile','progress','tower'])localStorage.removeItem(`ktf-feed-${name}-v1:guest`);});
+  await page.locator('#feedExit').click();await page.locator('#towerStart').click();await page.locator('[data-tower-tab=guide]').click();
+  const choosing=page.waitForEvent('filechooser');await page.locator('[data-tower=import]').click();await (await choosing).setFiles({name:'copy.json',mimeType:'application/json',buffer:require('node:fs').readFileSync(file)});
+  await expect(page.locator('#towerToast')).toHaveText('Backup restored.');
+  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('ktf-feed-tower-profile-v1:guest')));
+  expect(after.xp).toBe(JSON.parse(before).xp);expect(after.ally).toBe('bamboo');expect(await page.evaluate(()=>Object.keys(KTFFeed.kit.memory()).length)).toBeGreaterThan(1);
+  const wrong=page.waitForEvent('filechooser');await page.locator('[data-tower-tab=guide]').click();await page.locator('[data-tower=import]').click();await (await wrong).setFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"type":"other"}')});
+  await expect(page.locator('#towerToast')).toHaveText('That file is not a tower backup.');
+  expect(errors).toEqual([]);
+});
+test('new material is taught with a card first and then practised a few at a time',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');await page.locator('#languageSelect').selectOption('en');
+  await page.evaluate(()=>{KTFFeed.kit.writeStore('progress',{水:{seen:4,right:4,wrong:0,streak:0}});KTFFeed.kit.writeStore('sources',['travel-kanji']);});
+  await page.locator('#openFeedButton').click();await page.locator('#towerStart').click();await page.locator('[data-tower=learn]').click();
+  const met=new Set();
+  for(let i=0;i<70&&met.size<6;i++){
+    await page.waitForTimeout(280);
+    if(await page.locator('[data-tower=met]').count()){
+      const surface=await page.locator('.tower-meet-glyph').textContent();expect(surface).not.toBe('水');expect(met.has(surface)).toBe(false);met.add(surface);
+      await expect(page.locator('.tower-meet strong b')).toHaveText(/^[ぁ-ゖ]+$/);await page.waitForTimeout(280);await page.locator('[data-tower=met]').click();
+    }else{const asked=await page.evaluate(()=>document.querySelector('.tower-line strong[lang]')?.textContent);if(asked&&!asked.startsWith('«'))expect(met.has(asked)).toBe(true);await play(page,1);}
+  }
+  expect(met.size).toBeGreaterThanOrEqual(5);expect(await page.evaluate(()=>KTFFeed.kit.memory()[document.querySelector('.is-dummy .tower-glyph')?.textContent]?.seen??1)).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

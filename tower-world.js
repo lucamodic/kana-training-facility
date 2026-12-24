@@ -20,18 +20,29 @@
     mastered:[3,10,25,50,100,200], right:[50,250,750,2000,5000,12000], bosses:[1,5,15,40,100,200],
     combo:[10,20,35,60], clears:[1,3,6,10,20,30], best:[5,10,20,35,50]
   };
-  const blank = () => ({xp:0, best:0, bestEndless:0, climbs:0, bosses:0, right:0, combo:0, endless:false, sound:false, dust:0, bag:[], worn:{}, clears:{}, claimed:{}, found:[], pity:0, depth:1, nextItem:1});
+  const allies = {
+    bamboo:{reroll:[1,2,3]}, echo:{ki:[1,1,1], strong:[6,14,22]}, station:{damage:[5,9,13]}, market:{luck:[12,22,32]}, springs:{heal:[3,5,8]},
+    library:{revenge:[15,28,40]}, sea:{focus:[1,2,3]}, ice:{combo:[15,28,40]}, volcano:{rise:[15,25,35]}, dragon:{damage:[6,8,10], guard:[8,14,20]}
+  };
+  const errands = {
+    right:[60,100,150], strong:[20,35,50], guard:[12,20,30], secret:[4,6,9], boss:[2,3,5], master:[4,6,10], fights:[8,12,18], chest:[2,3,4], flawless:[4,7,10], dojo:[30,50,80]
+  };
+  const errandDust = [4,7,10];
+  const ranks = [[0,'十級'],[3,'九級'],[8,'八級'],[15,'七級'],[25,'六級'],[40,'五級'],[60,'四級'],[85,'三級'],[115,'二級'],[150,'一級'],[200,'初段'],[260,'二段'],[330,'三段'],[420,'四段'],[520,'五段'],[650,'名人']];
+  const blank = () => ({ally:null, tally:{}, quests:[], falls:{}, errands:0, history:[], fast:false, voice:false, xp:0, best:0, bestEndless:0, climbs:0, bosses:0, right:0, combo:0, endless:false, sound:false, dust:0, bag:[], worn:{}, clears:{}, claimed:{}, found:[], pity:0, depth:1, nextItem:1});
   const profileOf = stored => {
     const profile = {...blank(), ...(stored && typeof stored === 'object' ? stored : {})};
-    for (const key of ['worn','clears','claimed']) if (!profile[key] || typeof profile[key] !== 'object') profile[key] = {};
-    for (const key of ['bag','found']) if (!Array.isArray(profile[key])) profile[key] = [];
+    for (const key of ['worn','clears','claimed','tally','falls']) if (!profile[key] || typeof profile[key] !== 'object') profile[key] = {};
+    for (const key of ['bag','found','quests','history']) if (!Array.isArray(profile[key])) profile[key] = [];
     profile.bag = profile.bag.filter(item => item && slots.includes(item.slot) && rarityPower[item.rarity]);
     for (const slot of slots) if (profile.worn[slot] && !profile.bag.some(item => item.id === profile.worn[slot])) delete profile.worn[slot];
+    if (!allies[profile.ally] || !profile.clears[profile.ally]) profile.ally = null;
+    profile.quests = profile.quests.filter(quest => quest && errands[quest.name]?.includes(quest.goal)).slice(0, 3);
     return profile;
   };
   const dungeonIndex = id => dungeons.findIndex(dungeon => dungeon.id === id);
   const challenge = (index, tier) => 1 + Math.round(index * 2.4) + Math.min(tier, 2) * 24 + Math.max(0, tier - 2) * 12;
-  const scaleOf = level => 1 + (level - 1) * .115 + (level - 1) * (level - 1) * .0024;
+  const scaleOf = level => 1 + (level - 1) * .115 + (level - 1) * (level - 1) * .0034;
   const cleared = (profile, id) => profile.clears[id] || 0;
   const isOpen = (profile, index, tier = 0) => (index === 0 || cleared(profile, dungeons[index].id) > 0 || cleared(profile, dungeons[index - 1].id) > 0) && tier <= cleared(profile, dungeons[index].id);
   const totalClears = profile => dungeons.reduce((sum, dungeon) => sum + cleared(profile, dungeon.id), 0);
@@ -49,8 +60,49 @@
   }
   const scoreOf = (item, profile) => { const stats = statsOf(item, profile); return Math.round((stats.damage || 0) + (stats.hp || 0) * 1.6 + (item.slot === 'charm' ? (stats.guard || 0) * 2 : 0) + item.affixes.length * 5 + (item.unique ? 12 : 0)); };
   const wornItems = profile => slots.map(slot => profile.bag.find(item => item.id === profile.worn[slot])).filter(Boolean);
+  const allyRank = (profile, id) => Math.min(3, cleared(profile, id));
+  const allyStats = (id, rank) => Object.fromEntries(Object.entries(allies[id]).map(([name, values]) => [name, values[Math.max(1, rank) - 1]]));
+  const countOf = (profile, name) => profile.tally[name] || 0;
+  const tick = (profile, name, amount = 1) => { profile.tally[name] = countOf(profile, name) + amount; };
+  function quests(profile, random = Math.random) {
+    while (profile.quests.length < 3) {
+      const free = Object.keys(errands).filter(name => name !== profile.lastErrand && !profile.quests.some(quest => quest.name === name));
+      const name = free[Math.floor(random() * free.length)], size = Math.floor(random() * 3);
+      profile.quests.push({name, goal:errands[name][size], from:countOf(profile, name)});
+    }
+    return profile.quests.map(quest => { const now = Math.min(quest.goal, countOf(profile, quest.name) - quest.from); return {...quest, now, ready:now >= quest.goal, dust:errandDust[errands[quest.name].indexOf(quest.goal)]}; });
+  }
+  function finish(profile, name, random = Math.random) {
+    const quest = quests(profile, random).find(entry => entry.name === name);
+    if (!quest?.ready) return null;
+    const place = profile.quests.findIndex(entry => entry.name === name);
+    profile.quests.splice(place, 1);
+    profile.lastErrand = name;
+    profile.errands++;
+    profile.dust += quest.dust;
+    const item = profile.errands % 3 === 0 ? loot(profile, 'chest', {level:profile.depth, random, sure:true, minimum:1}) : null;
+    quests(profile, random);
+    profile.quests.splice(place, 0, profile.quests.pop());
+    return {dust:quest.dust, item};
+  }
+  function rankOf(mastered) {
+    const index = ranks.reduce((best, [need], i) => mastered >= need ? i : best, 0);
+    return {index, name:ranks[index][1], next:ranks[index + 1] || null};
+  }
+  const revenge = (profile, id, tier) => Math.min(4, Math.floor(Number(profile.falls[`${id}:${tier}`])) || 0);
+  const record = (profile, entry) => {
+    if (entry.dungeon) { const place = `${entry.dungeon}:${entry.tier}`; if (entry.clear) delete profile.falls[place]; else profile.falls[place] = (profile.falls[place] || 0) + 1; }
+    profile.history = [entry, ...profile.history].slice(0, 12); };
+  function equipBest(profile) {
+    let changed = 0;
+    for (const slot of slots) {
+      const best = profile.bag.filter(item => item.slot === slot).sort((a, b) => scoreOf(b, profile) - scoreOf(a, profile))[0];
+      if (best && profile.worn[slot] !== best.id) { profile.worn[slot] = best.id; changed++; }
+    }
+    return changed;
+  }
   function gearOf(profile) {
-    const total = {damage:0, hp:0, guard:0, strong:0, attack:0, fresh:0, revenge:0, heal:0, luck:0, xp:0, ki:0, combo:0, uniques:[]};
+    const total = {damage:0, hp:0, guard:0, strong:0, attack:0, fresh:0, revenge:0, heal:0, luck:0, xp:0, ki:0, combo:0, focus:0, reroll:0, rise:0, uniques:[]};
     for (const item of wornItems(profile)) {
       for (const [name, value] of Object.entries(statsOf(item, profile))) total[name] += value;
       if (item.unique) total.uniques.push(item.unique);
@@ -58,6 +110,10 @@
     if (total.uniques.includes('neko')) total.luck += 30;
     total.set = treasures.every(name => total.uniques.includes(name));
     if (total.set) { total.damage += 20; total.hp = Math.round(total.hp * 1.15); }
+    if (profile.ally) for (const [name, value] of Object.entries(allyStats(profile.ally, allyRank(profile, profile.ally)))) {
+      if (['damage','guard'].includes(name)) total[name] = Math.round((100 + total[name]) * (1 + value / 100) - 100);
+      else total[name] += value;
+    }
     return total;
   }
   const powerOf = (profile, level) => Math.round(level + wornItems(profile).reduce((sum, item) => sum + scoreOf(item, profile), 0) / 9);
@@ -149,5 +205,5 @@
     if (first) items.push(loot(profile, 'chest', {level:level + 1, luck, random, sure:true, minimum:1}));
     return {first, dust, items};
   }
-  root.KTFTowerWorld = {BAG, PLUS_MAX, slots, dungeons, bases, uniques, treasures, affixes, milestones, profileOf, dungeonIndex, challenge, scaleOf, cleared, isOpen, totalClears, levelOf, statsOf, scoreOf, wornItems, gearOf, powerOf, advised, loot, wear, melt, dustOf, forge, forgeCost, goals, claim, clearDungeon};
+  root.KTFTowerWorld = {BAG, PLUS_MAX, slots, dungeons, bases, uniques, treasures, affixes, milestones, profileOf, dungeonIndex, challenge, scaleOf, cleared, isOpen, totalClears, levelOf, statsOf, scoreOf, wornItems, gearOf, powerOf, advised, loot, wear, melt, dustOf, forge, forgeCost, goals, claim, clearDungeon, allies, allyRank, allyStats, errands, tick, quests, finish, ranks, rankOf, record, revenge, equipBest};
 })(typeof window === 'undefined' ? globalThis : window);

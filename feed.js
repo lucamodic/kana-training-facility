@@ -104,6 +104,7 @@
   function grade(q, correct, advance = true) {
     const row = stat(q.item.key);
     row.seen = Math.max(1, row.seen);
+    row.at = Date.now();
     if (correct) { row.right++; if (advance) row.streak++; } else { row.wrong++; row.streak = 0; }
     saveMemory();
     play.answers++;
@@ -357,6 +358,7 @@
   }
   async function open(packId = null) {
     if (!window.KTFNavigation.canLeave()) return;
+    try { navigator.storage?.persist?.().catch(() => {}); } catch (_) {}
     await custom.refresh();
     memory = readStore('progress', {});
     const saved = readStore('sources', null);

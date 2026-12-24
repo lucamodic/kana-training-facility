@@ -1,4 +1,16 @@
-# Kana Training Facility v35.0
+# Kana Training Facility v36.0
+
+### Cambios de v36.0
+
+- Torre: técnica secreta (奥義) que se carga con 8 aciertos y se lanza armando la lectura con fichas de kana. Si la lectura es ambigua usa letras.
+- Dojo: práctica sin fin, sin vida ni enemigos. Cada carácter pasa por significado, lectura, reconocimiento y escritura, y lo que se falla vuelve enseguida. Se puede entrar con los más difíciles o con lo que se falló en una partida.
+- Aprender cosas nuevas: entrada directa a lo que todavía no se vio, de a pocos, con ficha (kana, lectura, significado, nota y palabras de ejemplo) antes de practicar. Las fichas de los combates también muestran kana, voz y ejemplos.
+- Los 10 jefes finales tienen rasgos propios y, al vencerlos, se suman como compañeros con un efecto que mejora en cada dificultad.
+- Santuarios y tiendas en el camino, cambio de opciones de mejora por fragmentos y revancha: cada derrota seguida en un calabozo da una mejora inicial, hasta 4.
+- Encargos cortos que no se terminan, rangos japoneses (十級 a 名人), álbum de caracteres con medallas e historial de partidas.
+- Voz japonesa opcional si el dispositivo la tiene instalada, animaciones rápidas y botón para equipar lo mejor.
+- Copia de seguridad de la torre en un archivo, y pedido de almacenamiento persistente al navegador.
+- Las partidas y el progreso de v35 siguen funcionando. Recursos y caché PWA actualizados a 36.0.
 
 ### Cambios de v35.0
 

@@ -3,8 +3,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 require('../tower-engine.js');
 require('../tower-world.js');
+require('../tower-kana.js');
 const Engine=globalThis.KTFTowerEngine;
 const World=globalThis.KTFTowerWorld;
+const Kana=globalThis.KTFTowerKana;
 function seeded(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};}
 function world(seed=1,gear){
   const memory={};const row=key=>memory[key]||(memory[key]={streak:0,wrong:0,seen:false});
@@ -17,13 +19,15 @@ const keys=size=>Array.from({length:size},(_,index)=>`k${index}`);
 function step({engine,random,learn,row},run,accuracy){
   if(run.screen==='fight'){
     engine.needsIntro(run).forEach(key=>{row(key).seen=true;});
-    const fight=run.fight;const action=run.ki>=2?'strong':random()<.3?'guard':'attack';
+    const fight=run.fight;const action=run.focus>=engine.focusMax()?'secret':run.ki>=2?'strong':random()<.3?'guard':'attack';
     const key=action==='guard'?engine.guardKey(run):Engine.faceOf(fight.enemies[fight.target]);
     const correct=random()<accuracy;learn(key,correct,fight.touched);
     return engine.act(run,action,correct,key);
   }
   if(run.screen==='reward')engine.takeRelic(run,run.offer[0]);
   else if(run.screen==='doors')engine.openDoor(run,Math.floor(random()*run.doors.length));
+  else if(run.screen==='shop'){engine.buy(run,0,99);engine.leave(run);}
+  else if(run.screen==='shrine'){engine.pray(run,['gift','heal','focus'][Math.floor(random()*3)]);if(run.screen==='shrine')engine.leave(run);}
   else if(run.screen==='chest'){const key=run.chest.keys[run.chest.step],correct=random()<accuracy;learn(key,correct,run.chest.touched);engine.answerChest(run,correct);}
   return [];
 }
@@ -140,5 +144,60 @@ test('every dungeon has its own final boss power and can be cleared',()=>{
     }
     assert.equal(cleared,12,dungeon.id);
     if(expected[dungeon.power])assert.ok(types.has(expected[dungeon.power]),dungeon.power);
+  }
+});
+test('the secret technique charges with correct answers, hits everyone and never hurts when missed',()=>{
+  const w=world(5);const run=w.engine.newRun({keys:keys(30),level:5});
+  w.engine.needsIntro(run).forEach(key=>{w.row(key).seen=true;});
+  const key=()=>Engine.faceOf(run.fight.enemies[run.fight.target]);
+  assert.deepEqual(w.engine.act(run,'secret',true,key()),[]);
+  run.focus=w.engine.focusMax();run.fight.enemies.forEach(foe=>{foe.hp=foe.max=1000;foe.wait=9;});
+  const before=run.fight.enemies.map(foe=>foe.hp);w.engine.act(run,'secret',true,key());
+  assert.equal(run.focus,0);run.fight.enemies.forEach((foe,index)=>assert.ok(foe.hp<before[index]));
+  run.focus=w.engine.focusMax();const hp=run.hp;const events=w.engine.act(run,'secret',false,key());
+  assert.equal(run.hp,hp);assert.equal(run.focus,0);assert.ok(events.some(event=>event.type==='fizzle'));
+  run.fight.enemies.forEach(foe=>{foe.hp=foe.max=100;});
+  assert.ok(w.engine.damageOf(run,'secret',run.fight.target)<=90);
+});
+test('shops, shrines and new options keep the run valid',()=>{
+  const w=world(6);const run=w.engine.newRun({keys:keys(30),level:9});
+  const go=type=>{run.screen='doors';run.doors=[{type}];w.engine.openDoor(run,0);};
+  go('shop');assert.equal(run.shop.length,4);const price=run.shop[0].price;
+  assert.equal(w.engine.buy(run,0,price-1),0);assert.equal(w.engine.buy(run,0,price),price);assert.equal(w.engine.buy(run,0,99),0);assert.equal(run.relics[run.shop[0].id],1);
+  const floor=run.floor;assert.equal(w.engine.leave(run),true);assert.equal(run.floor,floor+1);assert.equal(run.screen,'doors');
+  go('shrine');run.hp=run.maxHp;assert.equal(w.engine.pray(run,'gift'),true);assert.equal(run.hp,run.maxHp-w.engine.offering(run));assert.equal(run.screen,'reward');
+  const cost=w.engine.rerollCost(run);w.engine.reroll(run);assert.ok(w.engine.rerollCost(run)>cost);assert.equal(run.offer.length,3);
+  go('shrine');run.hp=w.engine.offering(run);assert.equal(w.engine.pray(run,'gift'),false);assert.ok(run.hp>0);
+  assert.equal(w.engine.pray(run,'focus'),true);assert.equal(run.focus,w.engine.focusMax());
+});
+test('a run and a profile saved by the previous version still work',()=>{
+  const w=world(7);const run=w.engine.newRun({keys:keys(30),level:3});
+  for(const field of ['focus','rerolls','rolled','quality','rise','shop'])delete run[field];
+  w.engine.repair(run,keys(30));for(let i=0;i<120&&run.screen!=='over';i++)step(w,run,.8);
+  assert.ok(Number.isFinite(run.hp)&&Number.isFinite(run.focus));
+  const profile=World.profileOf({xp:500,dust:9,bag:[],worn:{},clears:{bamboo:2}});
+  assert.equal(profile.xp,500);assert.equal(profile.ally,null);assert.equal(World.quests(profile,seeded(3)).length,3);
+});
+test('companions join after their boss, grow with difficulty and errands never run out',()=>{
+  assert.equal(World.profileOf({ally:'sea'}).ally,null);
+  const profile=World.profileOf({ally:'sea',clears:{sea:1}});assert.equal(World.gearOf(profile).focus,1);
+  profile.clears.sea=5;assert.equal(World.gearOf(profile).focus,3);assert.deepEqual(Object.keys(World.allies),World.dungeons.map(dungeon=>dungeon.id));
+  const random=seeded(11);let items=0;
+  for(let i=0;i<60;i++){const list=World.quests(profile,random);assert.equal(new Set(list.map(quest=>quest.name)).size,3);const quest=list[i%3];assert.equal(World.finish(profile,quest.name,random),null);World.tick(profile,quest.name,quest.goal);if(World.finish(profile,quest.name,random).item)items++;}
+  assert.equal(items,20);assert.equal(World.rankOf(0).name,'十級');assert.equal(World.rankOf(5000).next,null);
+});
+test('losing the same dungeon gives a growing head start until it is cleared',()=>{
+  const profile=World.profileOf(null);for(let i=0;i<6;i++)World.record(profile,{dungeon:'ice',tier:1,clear:false});
+  assert.equal(World.revenge(profile,'ice',1),4);assert.equal(World.revenge(profile,'ice',0),0);
+  const run=world(9).engine.newRun({keys:keys(20),level:9,boost:4});assert.equal(Object.values(run.relics).reduce((sum,amount)=>sum+amount,0),4);assert.equal(run.screen,'fight');
+  World.record(profile,{dungeon:'ice',tier:1,clear:true});assert.equal(World.revenge(profile,'ice',1),0);assert.equal(profile.history.length,7);
+});
+test('readings become the right kana tiles and fall back to letters when they are ambiguous',()=>{
+  for(const [surface,reading,kana] of [['電車','densha','でんしゃ'],['切符','kippu','きっぷ'],['禁煙',"kinen",'きんえん'],['準備中','junbichuu','じゅんびちゅう'],['水を飲む','mizu o nomu','みずをのむ'],['お手洗い','otearai','おてあらい']])assert.equal(Kana.kanaOf(surface,reading),kana);
+  assert.equal(Kana.kanaOf('続く','tsuzuku',false),'つづく');assert.equal(Kana.kanaOf('謎語','kinen',false),null);
+  for(let seed=1;seed<200;seed++)for(const [surface,reading,options] of [['新幹線','shinkansen',{}],['コーヒー','koohii',{}],['謎','tsumannasō',{trusted:false}],['行','i',{kana:'い'}],['私は水を飲む','watashi wa mizu o nomu',{}]]){
+    const puzzle=Kana.puzzle(surface,reading,{...options,random:seeded(seed)});const left=[...puzzle.tiles];
+    for(const part of puzzle.answer){const index=left.indexOf(part);assert.ok(index>=0);left.splice(index,1);}
+    assert.ok(left.length>0&&puzzle.tiles.length<=8&&puzzle.answer.length<=7);
   }
 });

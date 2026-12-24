@@ -5,6 +5,7 @@
   const KI_MAX = 5;
   const STRONG_COST = 2;
   const MASTERED = 3;
+  const FOCUS_MAX = 8;
   const gaps = [1,2,3,5,8];
   const relics = {
     power:{rarity:0, level:1}, fire:{rarity:0, level:1}, stone:{rarity:0, level:1}, rice:{rarity:0, level:1},
@@ -16,8 +17,9 @@
   };
   const traits = ['armored','furious','healer','quick'];
   const xpNeeded = level => 60 + (level - 1) * 45 + (level - 1) * (level - 1) * 4;
-  const noGear = {damage:0, hp:0, guard:0, strong:0, attack:0, fresh:0, revenge:0, heal:0, luck:0, xp:0, ki:0, combo:0, uniques:[]};
-  const caps = {fight:[.4,.6,.2], elite:[.18,.27,.08], rival:[.18,.27,.08], boss:[.09,.14,.04]};
+  const noGear = {damage:0, hp:0, guard:0, strong:0, attack:0, fresh:0, revenge:0, heal:0, luck:0, xp:0, ki:0, combo:0, focus:0, reroll:0, rise:0, uniques:[]};
+  const caps = {fight:[.4,.6,.2,.9], elite:[.18,.27,.08,.4], rival:[.18,.27,.08,.4], boss:[.09,.14,.04,.2]};
+  const prices = [3,6,12];
   function levelInfo(xp) {
     let level = 1, rest = Math.max(0, Math.floor(xp) || 0);
     while (rest >= xpNeeded(level)) { rest -= xpNeeded(level); level++; }
@@ -31,9 +33,10 @@
   const alive = run => run.fight.enemies.filter(enemy => enemy.hp > 0);
   const faceOf = enemy => enemy.faces[enemy.face];
 
-  function create({random = Math.random, streak = () => 0, wrong = () => 0, seen = () => false, travel = () => false, mastered = () => 0, gear = () => noGear} = {}) {
+  function create({random = Math.random, streak = () => 0, wrong = () => 0, seen = () => false, travel = () => false, mastered = () => 0, last = () => 0, gear = () => noGear} = {}) {
     const has = name => gear().uniques.includes(name);
     const kiMax = () => KI_MAX + (has('magatama') ? 2 : 0);
+    const focusMax = () => FOCUS_MAX - (gear().focus || 0);
     const strongCost = run => run.rule === 'echo' ? 1 : STRONG_COST;
     const depth = run => run.floors ? run.challenge : 1 + Math.floor(run.floor / 2);
     const soft = run => 1 + (run.scale - 1) * .7;
@@ -45,23 +48,24 @@
     };
     const dueOf = (run, key) => run.due[key] || 0;
 
-    function newRun({keys, sources = [], level = 1, endless = false, dungeon = null, floors = 0, rule = 'calm', scale = 1, challenge = 1, floor = 1, power = null}) {
+    function newRun({keys, sources = [], level = 1, endless = false, dungeon = null, floors = 0, rule = 'calm', scale = 1, challenge = 1, floor = 1, power = null, boost = 0}) {
       const order = shuffle(keys);
       const life = baseHp(level) + gear().hp;
-      const run = {v:2, sources, endless, level, dungeon, floors, rule, power, scale, challenge, daruma:has('daruma'), gearHp:gear().hp, floor, top:floor, screen:'fight', hp:life, maxHp:life, shield:0, ki:1, combo:0,
-        relics:{}, batch:[], queue:order.filter(key => streak(key) < MASTERED), learned:order.filter(key => streak(key) >= MASTERED), due:{}, fights:0,
+      const run = {v:2, sources, endless, level, dungeon, floors, rule, power, scale, challenge, daruma:has('daruma'), rise:(gear().rise || 0) / 100, focus:0, rerolls:gear().reroll || 0, rolled:0, gearHp:gear().hp, floor, top:floor, screen:'fight', hp:life, maxHp:life, shield:0, ki:1, combo:0,
+        relics:{}, batch:[], queue:order.filter(key => streak(key) < MASTERED), learned:order.filter(key => streak(key) >= MASTERED).sort((a, b) => last(a) - last(b)), due:{}, fights:0,
         rivals:[], fight:null, chest:null, offer:[], doors:[], lastDoor:'fight',
         stats:{right:0, wrong:0, kills:0, bosses:0, falls:0, xp:0, best:0, missed:[], gained:[]}};
       const started = run.queue.filter(key => seen(key)), fresh = run.queue.filter(key => !seen(key));
       run.queue = [];
       while (started.length || fresh.length) { if (started.length) run.queue.push(started.shift()); if (fresh.length) run.queue.push(fresh.shift()); }
-      for (let i = 0; i < Math.floor((floor - 1) * .75); i++) { makeOffer(run, 0); if (run.offer.length) gain(run, run.offer[0]); }
+      for (let i = 0; i < Math.floor((floor - 1) * .75) + boost; i++) { makeOffer(run, 0); if (run.offer.length) gain(run, run.offer[0]); }
       run.hp = run.maxHp;
       enter(run, 'fight');
       return run;
     }
     function repair(run, keys) {
       const known = new Set(keys);
+      run.focus ||= 0; run.rerolls ||= 0; run.rolled ||= 0; run.quality ??= 0;
       const keep = list => list.filter(key => known.has(key));
       run.batch = keep(run.batch); run.queue = keep(run.queue); run.learned = keep(run.learned);
       run.rivals = run.rivals.filter(rival => known.has(rival.key));
@@ -157,7 +161,7 @@
     function enter(run, kind, key) {
       run.lastDoor = kind;
       run.top = Math.max(run.top, run.floor);
-      run.fight = null; run.chest = null; run.offer = []; run.doors = [];
+      run.fight = null; run.chest = null; run.shop = null; run.offer = []; run.doors = [];
       if (kind === 'rest') {
         const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * (run.rule === 'steam' ? .6 : .4)));
         run.hp += heal;
@@ -174,10 +178,54 @@
         run.screen = 'chest';
         return {};
       }
+      if (kind === 'shrine') { run.screen = 'shrine'; return {}; }
+      if (kind === 'shop') {
+        const pool = shuffle(unlocked(run.level).filter(id => count(run, id) < (relics[id].max || Infinity)));
+        run.shop = [...pool.slice(0, 3).map(id => ({type:'relic', id, price:prices[relics[id].rarity]})), {type:'tea', price:4}];
+        run.screen = 'shop';
+        return {};
+      }
       run.screen = 'fight';
       startFight(run, kind, key);
       return {};
     }
+    function leave(run) {
+      if (!['shop','shrine'].includes(run.screen)) return false;
+      run.shop = null;
+      run.floor++;
+      run.top = Math.max(run.top, run.floor);
+      makeDoors(run);
+      return true;
+    }
+    function buy(run, index, dust) {
+      const entry = run.screen === 'shop' && run.shop[index];
+      if (!entry || entry.sold || entry.price > dust) return 0;
+      entry.sold = true;
+      if (entry.type === 'tea') run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * .35));
+      else gain(run, entry.id);
+      return entry.price;
+    }
+    const offering = run => Math.round(run.maxHp * .25);
+    function pray(run, wish) {
+      if (run.screen !== 'shrine') return false;
+      if (wish === 'gift') {
+        if (run.hp <= offering(run)) return false;
+        run.hp -= offering(run);
+        run.cleared = 'shrine'; run.practised = {}; run.gifted = true;
+        makeOffer(run, 2);
+        return true;
+      }
+      if (wish === 'heal') run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * .25));
+      else run.focus = focusMax();
+      return leave(run);
+    }
+    function reroll(run) {
+      if (run.screen !== 'reward') return false;
+      if (run.rerolls > 0) run.rerolls--; else run.rolled++;
+      makeOffer(run, run.quality || 0);
+      return true;
+    }
+    const rerollCost = run => run.rerolls > 0 ? 0 : 3 * 2 ** Math.min(5, run.rolled || 0);
     function makeDoors(run) {
       run.screen = 'doors';
       if (isBoss(run, run.floor)) { run.doors = [{type:'boss'}]; return; }
@@ -188,11 +236,13 @@
       if (run.lastDoor !== 'rest' && run.hp < run.maxHp * .95 && (isBoss(run, run.floor + 1) || run.hp < run.maxHp * .5 || random() < .25)) others.push({type:'rest'});
       if (run.floor > 2 && !rival) others.push({type:'elite'});
       if (run.lastDoor !== 'chest' && random() < (run.rule === 'crowd' ? .8 : .45)) others.push({type:'chest'});
+      if (run.floor > 1 && !['shrine','shop'].includes(run.lastDoor) && !isBoss(run, run.floor + 1)) { const roll = random(); if (roll < .16) others.unshift({type:'shrine'}); else if (roll < .32) others.unshift({type:'shop'}); }
       if (!others.length && doors.length < 2) others.push({type:run.lastDoor === 'chest' ? 'elite' : 'chest'});
       doors.push(...others.slice(0, 3 - doors.length));
       run.doors = shuffle(doors);
     }
     function makeOffer(run, quality) {
+      run.quality = quality;
       const pool = unlocked(run.level).filter(id => count(run, id) < (relics[id].max || Infinity));
       const weights = [[70,26,4],[35,48,17],[10,50,40]][quality];
       const offer = [];
@@ -308,24 +358,29 @@
         run.hp = Math.round(run.maxHp * .4);
         events.push({type:'revive', amount:run.hp});
       }
+      if (!run.hp && run.rise) {
+        run.hp = Math.max(1, Math.round(run.maxHp * run.rise));
+        run.rise = 0;
+        events.push({type:'revive', amount:run.hp});
+      }
     }
     const isCharged = foe => foe.charge && (foe.power === 'heavy' || foe.awake ? foe.strikes % 2 === 1 : foe.strikes % 3 === 2);
     function strikeAmount(run, foe) { return Math.round(foe.atk * (isCharged(foe) ? (count(run, 'night') ? 1 : 2) : 1) * (1 - count(run, 'earth') * .08)); }
     const healsNext = (run, foe) => foe.trait === 'healer' && alive(run).length > 1 && foe.strikes % 2 === 0;
     function damageOf(run, action, index) {
       const foe = run.fight.enemies[index], key = faceOf(foe);
-      let amount = (action === 'strong' ? 11 + count(run, 'fire') * 5 : 6) + count(run, 'power') * 2 + Math.min(4, streak(key));
+      let amount = (action === 'secret' ? 26 + count(run, 'fire') * 5 : action === 'strong' ? 11 + count(run, 'fire') * 5 : 6) + count(run, 'power') * 2 + Math.min(4, streak(key));
       amount += count(run, 'friend') * Math.min(8, Math.floor(mastered() / 5) + 1);
       const stats = gear();
-      amount *= 1 + (stats.damage + (action === 'strong' ? stats.strong : stats.attack) + (streak(key) < MASTERED ? stats.fresh + count(run, 'sprout') * 20 : 0) + (run.stats.missed.includes(key) ? stats.revenge + (run.rule === 'library' ? 50 : 0) : 0)) / 100;
+      amount *= 1 + (stats.damage + (action === 'attack' ? stats.attack : stats.strong) + (streak(key) < MASTERED ? stats.fresh + count(run, 'sprout') * 20 : 0) + (run.stats.missed.includes(key) ? stats.revenge + (run.rule === 'library' ? 50 : 0) : 0)) / 100;
       amount *= 1 + Math.min(count(run, 'star') ? 20 : 10, run.combo) * .04 * (1 + stats.combo / 100);
       if (run.rule === 'ember') amount *= 1.25;
       if (run.fight.kind === 'boss') amount *= 1 + count(run, 'deity') * .25;
       if (has('murasame') && run.fight.touched[key] === false) amount *= 2;
-      if (foe.trait === 'armored' && action !== 'strong') amount *= .6;
+      if (foe.trait === 'armored' && action === 'attack') amount *= .6;
       if (run.fight.last >= 0 && run.fight.last !== index) amount *= 1.25 + count(run, 'bridge') * .2 + (run.rule === 'ice' ? .35 : 0);
       if (travel(key)) amount *= 1 + count(run, 'journey') * .5;
-      return Math.min(amount, cap(run, foe, action === 'strong' ? 1 : 0));
+      return Math.min(amount, cap(run, foe, {strong:1, secret:3}[action] || 0));
     }
     const guardAmount = run => Math.round((9 + run.floor / 2 + count(run, 'stone') * 5) * soft(run) * (1 + gear().guard / 100) * (run.rule === 'veil' ? 1.5 : 1));
     function act(run, action, correct, key, conquered = false) {
@@ -333,6 +388,7 @@
       const fight = run.fight;
       if (run.screen !== 'fight' || run.hp <= 0) return events;
       if (action === 'strong') { if (run.ki < strongCost(run)) return events; run.ki -= strongCost(run); }
+      if (action === 'secret') { if ((run.focus || 0) < focusMax()) return events; run.focus = 0; }
       const index = fight.target;
       const foe = fight.enemies[index];
       let struck = -1;
@@ -342,8 +398,9 @@
       if (correct) {
         run.combo++;
         run.stats.best = Math.max(run.stats.best, run.combo);
-        addXp(run, action === 'strong' ? 3 : 2, events);
-        if (action !== 'strong') run.ki = Math.min(kiMax(), run.ki + 1 + (action === 'guard' ? count(run, 'moon') : 0));
+        addXp(run, {strong:3, secret:8}[action] || 2, events);
+        if (action !== 'secret') run.focus = Math.min(focusMax(), (run.focus || 0) + 1);
+        if (['attack','guard'].includes(action)) run.ki = Math.min(kiMax(), run.ki + 1 + (action === 'guard' ? count(run, 'moon') : 0));
         if (conquered && has('suzu')) heal(run, Math.round(run.maxHp * .3), events);
         if (action === 'strong' && has('fude')) heal(run, Math.round(2 * soft(run)), events);
         if (has('haori') && travel(key)) { const value = Math.round(2 * soft(run)); run.shield += value; events.push({type:'shield', amount:value}); }
@@ -358,7 +415,8 @@
           if (crit) amount *= 2;
           if (fight.last >= 0 && fight.last !== index) events.push({type:'switch'});
           if (crit) events.push({type:'crit'});
-          hurt(run, index, amount, events, action === 'strong' ? 1 : 0, crit);
+          hurt(run, index, amount, events, {strong:1, secret:3}[action] || 0, crit);
+          if (action === 'secret') fight.enemies.forEach((_, i) => { if (i !== index) hurt(run, i, strength * .5, events, 1); });
           if (missed && has('kusanagi')) fight.enemies.forEach((_, i) => { if (i !== index) hurt(run, i, strength * .5, events); });
           fight.last = index;
           fight.hits++;
@@ -369,7 +427,9 @@
         if (count(run, 'thunder') && run.combo % 5 === 0) { events.push({type:'thunder'}); fight.enemies.forEach((_, i) => hurt(run, i, (count(run, 'thunder') * 8 + run.floor) * (1 + gear().damage / 100), events)); }
       } else {
         run.combo = 0;
-        if (fight.saves > 0) { fight.saves--; events.push({type:'saved'}); }
+        fight.slips = (fight.slips || 0) + 1;
+        if (action === 'secret') events.push({type:'fizzle'});
+        else if (fight.saves > 0) { fight.saves--; events.push({type:'saved'}); }
         else {
           struck = action === 'guard' ? fight.enemies.reduce((best, entry, i) => entry.hp > 0 && (best < 0 || entry.wait < fight.enemies[best].wait) ? i : best, -1) : index;
           strike(run, struck, events);
@@ -401,7 +461,7 @@
       if (!foe.hp) {
         if (foe.power !== 'rebirth') return;
         foe.turned = true;
-        foe.hp = Math.round(foe.max * .35);
+        foe.hp = Math.round(foe.max * .25);
         run.stats.kills--;
         events.push({type:'rebirth', index, amount:foe.hp});
         return;
@@ -418,6 +478,7 @@
       if (kind === 'boss') run.stats.bosses++;
       events.push({type:'win', kind});
       run.cleared = kind;
+      run.flawless = !run.fight.slips;
       run.practised = {...run.fight.touched};
       if (run.floors && run.floor >= run.floors) { run.screen = 'clear'; events.push({type:'clear'}); return; }
       makeOffer(run, kind === 'boss' ? 2 : kind === 'fight' ? 0 : 1);
@@ -461,7 +522,7 @@
     }
     const needsIntro = run => run.screen === 'fight' ? [...new Set(run.fight.enemies.flatMap(foe => foe.faces))].filter(key => !seen(key)) : [];
     const luck = run => gear().luck + count(run, 'dog') * 20;
-    return {soft, depth, kiMax, strongCost, guardAmount, syncGear, luck, newRun, repair, openDoor, takeRelic, act, answerChest, levelUp, guardKey, needsIntro, damageOf, strikeAmount, isCharged, healsNext};
+    return {soft, depth, kiMax, focusMax, leave, buy, pray, offering, reroll, rerollCost, strongCost, guardAmount, syncGear, luck, newRun, repair, openDoor, takeRelic, act, answerChest, levelUp, guardKey, needsIntro, damageOf, strikeAmount, isCharged, healsNext};
   }
-  root.KTFTowerEngine = {create, relics, levelInfo, unlocked, zoneOf, isBoss, faceOf, baseHp, BATCH, BOSS_EVERY, KI_MAX, STRONG_COST, MASTERED};
+  root.KTFTowerEngine = {create, relics, levelInfo, unlocked, zoneOf, isBoss, faceOf, baseHp, BATCH, BOSS_EVERY, KI_MAX, STRONG_COST, MASTERED, FOCUS_MAX};
 })(typeof window === 'undefined' ? globalThis : window);

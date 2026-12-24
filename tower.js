@@ -4,6 +4,7 @@
   const kit = window.KTFFeed.kit;
   const Engine = window.KTFTowerEngine;
   const World = window.KTFTowerWorld;
+  const Kana = window.KTFTowerKana;
   const bridge = window.KTFBridge;
   const {tr, escapeHtml} = kit;
   const stage = $('towerPlay');
@@ -11,11 +12,11 @@
   const lookalikes = ['人入八大天犬太','木本休体林森','日目白百自','土士王玉主','水氷永小','力刀九','右石左','千干午牛半','見貝買','門問間聞開閉','持待時','話語読言','住注主往','料科','地池他','食飲飯館','田町男','上止下','金銀鉄','薬楽','東車乗','雨雪電','名各','北比','口国回四','手毛','先生','午牛年','出山','名多夕','駅駐',
     'シツソンノ','クタケワウフ','コユヨロ','アマム','チテ','スヌ','ナメ','ぬめあお','はほま','れわね','るろ','さきち','いりこ','くへし','うつら','たなに'];
   const zones = [
-    {glyph:'灯', en:'Lantern Alley', es:'Callejón de los faroles', boss:['鬼','Oni']},
-    {glyph:'竹', en:'Bamboo Forest', es:'Bosque de bambú', boss:['狐','Kitsune']},
-    {glyph:'駅', en:'Ghost Station', es:'Estación fantasma', boss:['虎','Tora']},
-    {glyph:'雲', en:'Cloud Temple', es:'Templo de las nubes', boss:['龍','Ryū']},
-    {glyph:'雪', en:'Frozen Peak', es:'Cima helada', boss:['鯨','Kujira']}
+    {glyph:'灯', en:'Lantern Alley', es:'Callejón de los faroles', boss:['鬼','Oni'], beast:'station'},
+    {glyph:'竹', en:'Bamboo Forest', es:'Bosque de bambú', boss:['狐','Kitsune'], beast:'market'},
+    {glyph:'駅', en:'Ghost Station', es:'Estación fantasma', boss:['虎','Tora'], beast:'ice'},
+    {glyph:'雲', en:'Cloud Temple', es:'Templo de las nubes', boss:['龍','Ryū'], beast:'dragon'},
+    {glyph:'雪', en:'Frozen Peak', es:'Cima helada', boss:['鯨','Kujira'], beast:'sea'}
   ];
   const places = {
     bamboo:{glyph:'竹', jp:'竹林', read:'chikurin', en:'Bamboo Forest', es:'Bosque de bambú', boss:['狸','Tanuki'], rule:['A calm place to begin. Enemies hit softer.','Un lugar tranquilo para empezar. Los enemigos pegan más suave.']},
@@ -93,6 +94,17 @@
     bridge:['橋','hashi',['bridge','puente'],['Switching target deals 20% more.','Cambiar de enemigo pega 20% más.']],
     deity:['神','kami',['god','dios'],['+25% damage to bosses.','+25% de daño a los jefes.']]
   };
+  const allyText = {
+    bamboo:['Changes your upgrade options for free, {reroll} time(s) per run.','Cambia gratis las opciones de mejora, {reroll} vez/veces por partida.'], echo:['+{ki} ki at the start of each fight and +{strong}% strong hit.','+{ki} de ki al empezar cada pelea y +{strong}% al golpe fuerte.'],
+    station:['{damage}% more damage.','{damage}% más de daño.'], market:['+{luck}% item luck.','+{luck}% de suerte con los objetos.'], springs:['Heals {heal} after each fight.','Cura {heal} después de cada pelea.'],
+    library:['+{revenge}% to characters you missed.','+{revenge}% a los caracteres que fallaste.'], sea:['The secret technique needs {focus} fewer correct answers.','La técnica secreta necesita {focus} acierto(s) menos.'], ice:['+{combo}% streak bonus.','+{combo}% al bono de racha.'],
+    volcano:['Once per run, you rise again with {rise}% of your health.','Una vez por partida, renacés con {rise}% de la vida.'], dragon:['{damage}% more damage and {guard}% more shield.','{damage}% más de daño y {guard}% más de escudo.']
+  };
+  const errandText = {
+    right:['Get {n} answers right','Acertá {n} respuestas'], strong:['Land {n} strong hits','Acertá {n} golpes fuertes'], guard:['Defend {n} times','Defendé {n} veces'], secret:['Use the secret technique {n} times','Lográ {n} técnicas secretas'], boss:['Defeat {n} bosses','Vencé a {n} jefes'],
+    master:['Master {n} characters','Dominá {n} caracteres'], fights:['Win {n} fights','Ganá {n} peleas'], chest:['Open {n} chests','Abrí {n} cofres'], flawless:['Win {n} fights without mistakes','Ganá {n} peleas sin errores'], dojo:['Get {n} right in the dojo','Acertá {n} en el dojo']
+  };
+  const cheers = [[25,'神業！','kamiwaza',['divine!','¡obra de dioses!']],[20,'最高！','saikō',['the best!','¡lo máximo!']],[15,'さすが！','sasuga',['as expected of you!','¡digno de vos!']],[10,'すごい！','sugoi',['amazing!','¡increíble!']],[5,'いいね！','ii ne',['nice!','¡muy bien!']]];
   const rarities = [['Common','Común'],['Rare','Rara'],['Epic','Épica']];
   const say = pair => tr(pair[0], pair[1]);
   let items = new Map();
@@ -102,12 +114,15 @@
   let toastTimer = 0;
   let audio = null;
   let gear = null;
+  let dojo = null;
+  let filter = 'all';
+  let shown = 60;
 
   const memory = key => kit.memory()[key] || {};
   const streak = key => memory(key).streak || 0;
   const masteredTotal = () => Object.values(kit.memory()).filter(row => row.streak >= Engine.MASTERED).length;
-  const engine = Engine.create({streak, wrong:key => memory(key).wrong || 0, seen:key => Boolean(memory(key).seen), travel:key => travelSet.has(key), mastered:masteredTotal, gear:() => gear});
-  const pause = ms => new Promise(done => setTimeout(done, ms));
+  const engine = Engine.create({streak, wrong:key => memory(key).wrong || 0, seen:key => Boolean(memory(key).seen), travel:key => travelSet.has(key), mastered:masteredTotal, last:key => memory(key).at || 0, gear:() => gear});
+  const pause = ms => new Promise(done => setTimeout(done, profile?.fast ? ms * .45 : ms));
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const loadProfile = () => World.profileOf(kit.readStore('tower-profile', null));
   const tuneGear = () => { gear = World.gearOf(profile); if (run?.maxHp && !['over','clear'].includes(run.screen)) engine.syncGear(run); };
@@ -134,9 +149,28 @@
     }
     return lookalikes.some(group => group.includes(item.surface) && group.includes(other.surface)) ? 3 : 0;
   }
+  const japaneseVoice = () => { try { const voices = speechSynthesis.getVoices().filter(voice => /^ja/i.test(voice.lang)); return voices.find(voice => voice.localService) || voices[0] || null; } catch (_) { return null; } };
+  function kanaFor(item) {
+    if (Kana.isKana(item.surface)) return item.surface;
+    if (item.source?.kana) return item.source.kana;
+    return item.readings.length ? Kana.kanaOf(item.surface, item.readings[0], !item.custom) || '' : '';
+  }
+  function speak(item) {
+    const voice = item && japaneseVoice();
+    if (!voice) return;
+    try {
+      const line = new SpeechSynthesisUtterance([...item.surface].length > 1 ? item.surface : kanaFor(item) || item.surface);
+      line.lang = 'ja-JP';
+      line.voice = voice;
+      line.rate = .85;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(line);
+    } catch (_) {}
+  }
+  const voiceButton = item => japaneseVoice() ? `<button type="button" class="tower-voice" data-tower-say="${escapeHtml(item.key)}" aria-label="${tr('Listen','Escuchar')}">🔊</button>` : '';
   function beep(kind) {
     if (!profile?.sound) return;
-    const notes = {hit:[440,660], strong:[330,660,880], guard:[520,390], wrong:[200,140], win:[523,659,784,1046], level:[659,784,988,1318], die:[300,600]}[kind];
+    const notes = {hit:[440,660], strong:[330,660,880], guard:[520,390], wrong:[200,140], win:[523,659,784,1046], secret:[392,523,659,784,1046,1318], level:[659,784,988,1318], die:[300,600]}[kind];
     try {
       audio ||= new (window.AudioContext || window.webkitAudioContext)();
       audio.resume?.();
@@ -165,20 +199,21 @@
     toastTimer = setTimeout(() => { node.hidden = true; }, 2800);
   }
   const pips = key => { const value = Math.min(Engine.MASTERED, streak(key)); return `<span class="tower-pips" title="${escapeHtml(tr('Mastery','Dominio'))}">${value >= Engine.MASTERED ? '★' : '●'.repeat(value) + '○'.repeat(Engine.MASTERED - value)}</span>`; };
+  const medalOf = key => { const row = memory(key); return (row.streak || 0) < Engine.MASTERED ? 0 : row.right >= 40 ? 3 : row.right >= 15 ? 2 : 1; };
   const relicTile = (id, extra = '') => `<span class="tower-relic rarity-${Engine.relics[id].rarity}" lang="ja" title="${escapeHtml(relicText(id))}">${relicInfo[id][0]}${extra}</span>`;
   function hud() {
-    $('feedHud').textContent = run && view?.screen !== 'camp' ? `${run.dungeon ? `${zone().glyph} ` : ''}${floorName(run.floor)}${run.floors ? `/${run.floors}` : ''} · ${tr('Lv','Nv')} ${level()}${run.combo > 1 ? ` · ×${run.combo}` : ''}` : tr('Kanji Tower','Torre de los kanjis');
+    $('feedHud').textContent = run && view?.screen !== 'camp' ? `${run.dungeon ? `${zone().glyph} ` : ''}${floorName(run.floor)}${run.floors ? `/${run.floors}` : ''} · ${tr('Lv','Nv')} ${level()}${run.combo > 1 ? ` · ×${run.combo}` : ''}` : view?.screen === 'dojo' ? `${tr('Dojo','Dojo')} · ✓ ${dojo.right}${dojo.combo > 1 ? ` · ×${dojo.combo}` : ''}` : tr('Kanji Tower','Torre de los kanjis');
   }
   function show(screen, html, scroll = true) {
     view = {screen, sub:null, busy:false, ready:performance.now() + 260};
     stage.dataset.zone = run ? toneOf(run) : 0;
     stage.dataset.place = run?.dungeon || 'tower';
     stage.dataset.tier = run?.dungeon ? Math.min(3, run.tier) : 0;
-    stage.innerHTML = `<div class="tower-screen tower-${screen}${scroll ? ' is-scroll' : ''}" tabindex="-1">${html}</div><p id="towerToast" class="tower-toast" role="status" hidden></p>`;
+    stage.innerHTML = `<div class="tower-screen tower-${screen}${screen === 'dojo' ? ' tower-fight' : ''}${scroll ? ' is-scroll' : ''}" tabindex="-1">${html}</div><p id="towerToast" class="tower-toast" role="status" hidden></p>`;
     stage.firstElementChild.focus({preventScroll:true});
     hud();
   }
-  const levelBar = info => `<div class="tower-level"><span class="tower-badge">${tr('Lv','Nv')} ${info.level}</span><span class="tower-xp"><i style="width:${Math.round(info.xp / info.need * 100)}%"></i><b>${info.xp}/${info.need} XP</b></span></div>`;
+  const levelBar = info => `<div class="tower-level"><span class="tower-badge">${tr('Lv','Nv')} ${info.level}</span><span class="tower-rank" lang="ja" title="${tr('Rank by mastered characters','Rango por caracteres dominados')}">${World.rankOf(masteredTotal()).name}</span><span class="tower-xp"><i style="width:${Math.round(info.xp / info.need * 100)}%"></i><b>${info.xp}/${info.need} XP</b></span></div>`;
 
   const itemName = item => `${gearInfo[item.base][1]}${item.plus ? ` +${item.plus}` : ''}`;
   const itemTile = item => `<span class="tower-item-tile gear-${item.rarity} ${kit.glyphClass(gearInfo[item.base][0])}" lang="ja">${gearInfo[item.base][0]}</span>`;
@@ -194,27 +229,70 @@
   const itemCard = item => `<button type="button" class="tower-card tower-item gear-${item.rarity}" data-tower-item="${item.id}">${itemTile(item)}<span>${itemText(item)}</span>${itemDelta(item)}</button>`;
   const dropCard = item => `<div class="tower-drop gear-${item.rarity}"><div class="tower-card tower-item gear-${item.rarity}">${itemTile(item)}<span>${itemText(item)}</span></div><button type="button" class="button-secondary" data-tower-wear="${item.id}"${isWorn(item) ? ' disabled' : ''}>${isWorn(item) ? tr('Equipped','Puesto') : `${tr('Equip','Equipar')} ${itemDelta(item)}`}</button></div>`;
   const drops = ids => (ids || []).map(id => profile.bag.find(item => item.id === id)).filter(Boolean);
-  const readyGoals = () => World.goals(profile, masteredTotal()).filter(goal => goal.ready).length;
+  const readyErrands = () => World.quests(profile).filter(quest => quest.ready).length;
+  const readyGoals = () => World.goals(profile, masteredTotal()).filter(goal => goal.ready).length + readyErrands();
   const betterItems = () => World.slots.filter(slot => { const worn = profile.bag.find(entry => entry.id === profile.worn[slot]); return profile.bag.some(item => item.slot === slot && !isWorn(item) && World.scoreOf(item, profile) > (worn ? World.scoreOf(worn, profile) : 0)); }).length;
   function exploreTab(fresh) {
     const power = World.powerOf(profile, level());
     const names = kit.chosenNames();
-    return `<div class="tower-deck"><span><strong>${fresh} ${tr('characters','caracteres')}</strong><small>${names.length ? escapeHtml(names.join(' + ')) : tr('Choose at least one source.','Elegí al menos un origen.')}</small></span><button type="button" class="button-secondary" data-tower="deck">${tr('Change','Cambiar')}</button></div><div class="tower-cards">${World.dungeons.map((dungeon, index) => {
+    const unseen = kit.deckFrom(kit.chosen()).filter(item => !memory(item.key).seen).length;
+    return `<div class="tower-deck"><span><strong>${fresh} ${tr('characters','caracteres')}</strong><small>${names.length ? escapeHtml(names.join(' + ')) : tr('Choose at least one source.','Elegí al menos un origen.')}</small></span><button type="button" class="button-secondary" data-tower="deck">${tr('Change','Cambiar')}</button></div><div class="tower-cards"><button type="button" class="tower-card tower-place is-dojo" data-tower="dojo"${fresh ? '' : ' disabled'}>${art('tower', 0, '<b lang="ja">道</b>', 'is-thumb')}<span><small lang="ja">道場 · dōjō</small><strong>${tr('Dojo: endless practice','Dojo: práctica sin fin')}</strong><span>${tr('No enemies and no health. Your hardest characters, over and over.','Sin enemigos ni vida. Los que más te cuestan, una y otra vez.')}</span></span></button>${unseen ? `<button type="button" class="tower-card tower-place is-dojo" data-tower="learn">${art('tower', 0, '<b lang="ja">学</b>', 'is-thumb')}<span><small lang="ja">学ぶ · manabu</small><strong>${tr('Learn something new','Aprender cosas nuevas')}</strong><span>${tr(`${unseen} you have not seen yet. A few at a time: first the card, then practice.`,`${unseen} que todavía no viste. De a pocos: primero la ficha y después la práctica.`)}</span></span></button>` : ''}${World.dungeons.map((dungeon, index) => {
       const place = places[dungeon.id], tier = World.cleared(profile, dungeon.id), open = World.isOpen(profile, index);
       return `<button type="button" class="tower-card tower-place${tier ? ' is-cleared' : ''}" data-tower-dungeon="${dungeon.id}"${open && fresh ? '' : ' disabled'}>${art(dungeon.id, tier, `<b lang="ja">${open ? place.glyph : '🔒'}</b>`, 'is-thumb')}<span><small lang="ja">${place.jp} · ${place.read}</small><strong>${escapeHtml(say([place.en, place.es]))}</strong><span>${open ? `${dungeon.floors} ${tr('floors','pisos')} · ${tr('next','próximo')}: ${tierName(tier)} · ${tr('power','poder')} ${World.advised(World.challenge(index, tier))}` : tr('Clear the one before to open it.','Completá el anterior para abrirlo.')}</span></span><b class="tower-stars" aria-label="${tier}">${'★'.repeat(Math.min(3, tier))}${'☆'.repeat(3 - Math.min(3, tier))}${tier > 3 ? `<i>+${tier - 3}</i>` : ''}</b></button>`;
     }).join('')}<button type="button" class="tower-card tower-place" data-tower-dungeon="tower"${fresh ? '' : ' disabled'}>${art('tower', 0, '<b lang="ja">塔</b>', 'is-thumb')}<span><small lang="ja">塔 · tō</small><strong>${tr('Endless tower','Torre infinita')}</strong><span>${tr('No last floor. Best','Sin último piso. Récord')}: ${Math.max(profile.best, profile.bestEndless)}</span></span></button></div><p class="tower-note">${tr('Your power','Tu poder')}: ${power}. ${tr('It grows with your level and your equipment.','Crece con tu nivel y tu equipo.')}</p>`;
   }
+  const beastMark = (id, name = '') => `<span class="tower-ally ${name}" data-beast="${id}" aria-hidden="true"><span class="tower-ears"><i></i><i></i></span><span class="tower-eyes"><i></i><i></i></span><b lang="ja">${places[id].boss[0]}</b></span>`;
+  const allyLine = (id, rank) => Object.entries(World.allyStats(id, rank)).reduce((text, [name, value]) => text.replace(`{${name}}`, value), say(allyText[id]));
+  function alliesHtml() {
+    const have = World.dungeons.filter(dungeon => World.cleared(profile, dungeon.id)).length, id = profile.ally;
+    return `<h3>${tr('Companion','Compañero')} · ${have}/${World.dungeons.length}</h3><div class="tower-allies" role="group">${World.dungeons.map(dungeon => { const open = World.cleared(profile, dungeon.id) > 0; return `<button type="button" data-tower-ally="${dungeon.id}" aria-pressed="${id === dungeon.id}"${open ? '' : ' disabled'} aria-label="${open ? places[dungeon.id].boss[1] : tr('Locked','Bloqueado')}">${open ? beastMark(dungeon.id) : '<span class="tower-ally is-locked" aria-hidden="true"><b>？</b></span>'}<small>${open ? places[dungeon.id].boss[1] : '—'}</small></button>`; }).join('')}</div><p class="tower-note">${id ? `<strong>${places[id].boss[1]} ${'★'.repeat(World.allyRank(profile, id))}</strong> ${escapeHtml(allyLine(id, World.allyRank(profile, id)))}` : have ? tr('Tap one to take it with you.','Tocá uno para llevarlo con vos.') : tr('Defeat a final boss and it will join you.','Vencé a un jefe final y se suma como compañero.')} ${tr('They grow when you clear their dungeon on harder modes.','Mejoran al completar su calabozo en dificultades más altas.')}</p>`;
+  }
   function gearTab() {
     const bag = [...profile.bag].filter(item => !isWorn(item)).sort((a, b) => b.rarity - a.rarity || World.scoreOf(b, profile) - World.scoreOf(a, profile));
-    return `<div class="tower-cards">${World.slots.map(slot => { const item = profile.bag.find(entry => entry.id === profile.worn[slot]); return item ? itemCard(item) : `<div class="tower-card tower-empty"><span class="tower-card-glyph">＋</span><span><strong>${say(slotNames[slot])}</strong><span>${tr('Empty','Vacío')}</span></span></div>`; }).join('')}</div>
+    return `${alliesHtml()}<h3>${tr('Equipment','Equipo')}</h3>${betterItems() ? `<button type="button" class="button-secondary" data-tower="best">▲ ${tr('Equip the best','Equipar lo mejor')}</button>` : ''}<div class="tower-cards">${World.slots.map(slot => { const item = profile.bag.find(entry => entry.id === profile.worn[slot]); return item ? itemCard(item) : `<div class="tower-card tower-empty"><span class="tower-card-glyph">＋</span><span><strong>${say(slotNames[slot])}</strong><span>${tr('Empty','Vacío')}</span></span></div>`; }).join('')}</div>
       <h3>${tr('Bag','Bolso')} · ${profile.bag.length}/${World.BAG}</h3>${bag.length ? `<div class="tower-cards">${bag.map(itemCard).join('')}</div>${bag.some(item => item.rarity < 2) ? `<button type="button" class="button-secondary" data-tower="meltall">${tr('Melt unused common and rare','Fundir comunes y raros sin usar')}</button>` : ''}` : `<p class="tower-note">${tr('Bosses, chests and tough enemies drop equipment.','Los jefes, los cofres y los enemigos difíciles sueltan equipo.')}</p>`}
       <h3>✦ ${tr('Legendaries','Legendarios')} · ${profile.found.length}/${Object.keys(World.uniques).length}</h3><ul class="tower-collection">${Object.keys(World.uniques).map(name => { const known = profile.found.includes(name), info = gearInfo[name]; return `<li class="${known ? '' : 'is-locked'}"><span class="tower-item-tile gear-${known ? 3 : 0} ${kit.glyphClass(known ? info[0] : '？')}" lang="ja">${known ? info[0] : '？'}</span><span><strong>${known ? `${info[1]} · ${escapeHtml(say(info[2]))}` : say(slotNames[World.uniques[name]])}</strong><small>${known ? escapeHtml(say(info[3])) : tr('Not found yet','Todavía no lo encontraste')}</small></span></li>`; }).join('')}</ul><p class="tower-note">${tr('Legendaries grow with the deepest dungeon you reach. Kusanagi, Yata no Kagami and Magatama together awaken a bonus.','Los legendarios crecen con el calabozo más profundo que alcances. Kusanagi, Yata no Kagami y Magatama juntos despiertan un bono.')}${gear.set ? ` ★ ${tr('Active: +20% damage and +15% health from equipment.','Activo: +20% de daño y +15% a la vida del equipo.')}` : ''}</p>`;
   }
-  const goalsTab = () => `<p class="tower-note">${tr('Studying pays: every goal gives fragments and an item.','Estudiar rinde: cada objetivo da fragmentos y un objeto.')}</p><div class="tower-goals">${World.goals(profile, masteredTotal()).map(goal => `<div class="tower-goal${goal.ready ? ' is-ready' : ''}"><strong>${goal.goal ? escapeHtml(say(goalText[goal.name]).replace('{n}', goal.goal)) : `★ ${tr('Completed','Completado')}`}</strong><span class="tower-xp"><i style="width:${goal.goal ? Math.min(100, goal.now / goal.goal * 100) : 100}%"></i><b>${goal.goal ? `${Math.min(goal.now, goal.goal)}/${goal.goal}` : goal.now}</b></span><small>${tr('Step','Etapa')} ${Math.min(goal.steps, goal.step + 1)}/${goal.steps}</small>${goal.ready ? `<button type="button" class="button-primary" data-tower-goal="${goal.name}">${tr('Claim','Reclamar')}</button>` : ''}</div>`).join('')}</div>`;
+  const errandsHtml = () => `<h3>${tr('Errands','Encargos')}</h3><p class="tower-note">${tr('Short goals that never run out. Every 3 you finish bring an item.','Objetivos cortos que nunca se terminan. Cada 3 cumplidos traen un objeto.')} ${tr('Next item','Próximo objeto')}: ${profile.errands % 3}/3</p><div class="tower-goals">${World.quests(profile).map(quest => `<div class="tower-goal${quest.ready ? ' is-ready' : ''}"><strong>${escapeHtml(say(errandText[quest.name]).replace('{n}', quest.goal))}</strong><small>◈ ${quest.dust}</small><span class="tower-xp"><i style="width:${quest.now / quest.goal * 100}%"></i><b>${quest.now}/${quest.goal}</b></span>${quest.ready ? `<button type="button" class="button-primary" data-tower-errand="${quest.name}">${tr('Claim','Reclamar')}</button>` : ''}</div>`).join('')}</div>`;
+  const historyHtml = () => profile.history.length ? `<h3>${tr('Latest runs','Últimas partidas')}</h3><ul class="tower-history">${profile.history.map(entry => `<li class="${entry.clear ? 'is-clear' : ''}"><span lang="ja" aria-hidden="true">${entry.dungeon && places[entry.dungeon] ? places[entry.dungeon].glyph : '塔'}</span><strong>${escapeHtml(placeName(entry))}</strong><small>${entry.clear ? '★' : floorName(entry.floor)} · ${entry.accuracy}% · ×${entry.combo}</small></li>`).join('')}</ul>` : '';
+  const goalsTab = () => `${errandsHtml()}<h3>${tr('Big goals','Grandes objetivos')}</h3><p class="tower-note">${tr('Studying pays: every goal gives fragments and an item.','Estudiar rinde: cada objetivo da fragmentos y un objeto.')}</p><div class="tower-goals">${World.goals(profile, masteredTotal()).map(goal => `<div class="tower-goal${goal.ready ? ' is-ready' : ''}"><strong>${goal.goal ? escapeHtml(say(goalText[goal.name]).replace('{n}', goal.goal)) : `★ ${tr('Completed','Completado')}`}</strong><span class="tower-xp"><i style="width:${goal.goal ? Math.min(100, goal.now / goal.goal * 100) : 100}%"></i><b>${goal.goal ? `${Math.min(goal.now, goal.goal)}/${goal.goal}` : goal.now}</b></span><small>${tr('Step','Etapa')} ${Math.min(goal.steps, goal.step + 1)}/${goal.steps}</small>${goal.ready ? `<button type="button" class="button-primary" data-tower-goal="${goal.name}">${tr('Claim','Reclamar')}</button>` : ''}</div>`).join('')}</div>${historyHtml()}`;
+  const filters = {all:['All','Todos'], hard:['Hard','Difíciles'], learning:['Learning','En progreso'], mastered:['Mastered','Dominados']};
+  const missRate = key => { const row = memory(key); return row.wrong ? row.wrong / (row.right + row.wrong) : 0; };
+  function albumDeck() {
+    const deck = kit.deckFrom(kit.chosen());
+    if (filter === 'hard') return deck.filter(item => memory(item.key).wrong && medalOf(item.key) < 2).sort((a, b) => missRate(b.key) - missRate(a.key));
+    if (filter === 'learning') return deck.filter(item => memory(item.key).seen && streak(item.key) < Engine.MASTERED);
+    if (filter === 'mastered') return deck.filter(item => medalOf(item.key)).sort((a, b) => medalOf(b.key) - medalOf(a.key));
+    return deck;
+  }
+  function albumTab() {
+    const deck = kit.deckFrom(kit.chosen()), list = albumDeck(), done = deck.filter(item => medalOf(item.key)).length;
+    const rank = World.rankOf(masteredTotal());
+    return `<div class="tower-rankbox"><b lang="ja">${rank.name}</b><span><strong>${masteredTotal()} ${tr('mastered in total','dominados en total')}</strong><small>${rank.next ? `${tr('Next rank','Próximo rango')}: <span lang="ja">${rank.next[1]}</span> · ${rank.next[0]}` : tr('You reached the last rank: Master.','Llegaste al último rango: Maestro.')}</small></span></div>
+      <span class="tower-xp tower-albumbar"><i style="width:${deck.length ? done / deck.length * 100 : 0}%"></i><b>★ ${done}/${deck.length}</b></span>
+      <div class="tower-filters" role="group">${Object.entries(filters).map(([id, name]) => `<button type="button" data-tower-filter="${id}" aria-pressed="${filter === id}">${say(name)}</button>`).join('')}</div>
+      ${list.length && filter === 'hard' ? `<button type="button" class="button-primary" data-tower="dojohard">${tr('Train these in the dojo','Entrenar estos en el dojo')} →</button>` : ''}
+      ${list.length ? `<ul class="tower-album">${list.slice(0, shown).map(item => { const seen = memory(item.key).seen, medal = medalOf(item.key); return `<li><button type="button" class="medal-${medal}${seen ? '' : ' is-new'}" data-tower-char="${escapeHtml(item.key)}"><span class="${kit.glyphClass(item.surface)}" lang="ja">${escapeHtml(item.surface)}</span><small>${medal ? '★'.repeat(medal) : seen ? pips(item.key) : tr('new','nuevo')}</small></button></li>`; }).join('')}</ul>${list.length > shown ? `<button type="button" class="button-secondary" data-tower="more">${tr('Show more','Ver más')} · ${list.length - shown}</button>` : ''}` : `<p class="tower-note">${tr('Nothing here yet.','Todavía no hay nada acá.')}</p>`}
+      <p class="tower-note">★ ${tr('mastered','dominado')} · ★★ ${tr('15 correct','15 aciertos')} · ★★★ ${tr('40 correct','40 aciertos')}</p>`;
+  }
+  function charSheet(key) {
+    const item = kit.deckFrom(kit.chosen()).find(entry => entry.key === key);
+    if (!item) { camp(); return; }
+    const row = memory(key), total = (row.right || 0) + (row.wrong || 0), kana = kanaFor(item);
+    show('camp', `<div class="tower-center"><div class="tower-emblem medal-${medalOf(key)} ${kit.glyphClass(item.surface)}" lang="ja">${escapeHtml(item.surface)}</div>${medalOf(key) ? `<p class="tower-medal">${'★'.repeat(medalOf(key))}</p>` : `<p>${pips(key)}</p>`}
+      <h2>${escapeHtml(item.readings.join(' · '))}${kana && kana !== item.surface ? ` <span lang="ja">(${escapeHtml(kana)})</span>` : ''} ${voiceButton(item)}</h2><p class="tower-meaning">${escapeHtml(item.meanings.join(' · '))}</p>${item.note ? `<p class="tower-note">${escapeHtml(item.note)}</p>` : ''}${kit.examples(item)}
+      <div class="tower-stats"><div><b>${row.right || 0}</b><span>${tr('Correct','Aciertos')}</span></div><div><b>${row.wrong || 0}</b><span>${tr('Mistakes','Errores')}</span></div><div><b>${total ? Math.round((row.right || 0) / total * 100) : 0}%</b><span>${tr('Accuracy','Precisión')}</span></div></div>
+      <button type="button" class="button-secondary" data-tower="camp">← ${tr('Back','Volver')}</button></div>`);
+    view.sub = {char:key};
+    view.ready = 0;
+  }
   const modeToggle = () => `<div class="tower-modes" role="group" aria-label="${tr('Mode','Modo')}"><button type="button" data-tower="classic" aria-pressed="${!profile.endless}"><strong>${tr('Classic','Clásico')}</strong><small>${tr('Run out of health and you go back to the map. You keep items and level.','Si te quedás sin vida, volvés al mapa. Conservás objetos y nivel.')}</small></button><button type="button" data-tower="endless" aria-pressed="${profile.endless}"><strong>${tr('No death','Sin muerte')}</strong><small>${tr('You fall 2 floors and keep going.','Bajás 2 pisos y seguís.')}</small></button></div>`;
   function guideTab() {
-    return `<ul class="tower-guide"><li>⚔️ ${tr('Attack: say what it means. Gives 1 ki.','Atacar: decís qué significa. Da 1 de ki.')}</li><li>🔥 ${tr('Strong hit: say how it is read. Costs 2 ki and hits much harder.','Golpe fuerte: decís cómo se lee. Cuesta 2 de ki y pega mucho más.')}</li><li>🛡️ ${tr('Defend: recognise another character among lookalikes. Gives shield and 1 ki.','Defender: reconocés otro carácter entre parecidos. Da escudo y 1 de ki.')}</li><li>⏳ ${tr('Each enemy shows its damage and how many turns it needs. There is no clock.','Cada enemigo muestra su daño y en cuántos turnos pega. No hay reloj.')}</li><li>↔ ${tr('Switching target deals 25% more. Tap an enemy to choose it.','Cambiar de enemigo pega 25% más. Tocá uno para elegirlo.')}</li><li>★ ${tr('Get a character right first try in 3 fights to master it.','Acertá un carácter a la primera en 3 peleas para dominarlo.')}</li><li>◈ ${tr('Melt items you do not use into fragments and improve the ones you do, up to +10.','Fundí lo que no uses en fragmentos y mejorá lo que sí, hasta +10.')}</li><li>✦ ${tr('No item answers for you: every correct answer has a damage limit, so knowing always matters.','Ningún objeto responde por vos: cada acierto tiene un tope de daño, así que siempre importa saber.')}</li></ul>
+    return `<ul class="tower-guide"><li>⚔️ ${tr('Attack: say what it means. Gives 1 ki.','Atacar: decís qué significa. Da 1 de ki.')}</li><li>🔥 ${tr('Strong hit: say how it is read. Costs 2 ki and hits much harder.','Golpe fuerte: decís cómo se lee. Cuesta 2 de ki y pega mucho más.')}</li><li>🛡️ ${tr('Defend: recognise another character among lookalikes. Gives shield and 1 ki.','Defender: reconocés otro carácter entre parecidos. Da escudo y 1 de ki.')}</li><li>⏳ ${tr('Each enemy shows its damage and how many turns it needs. There is no clock.','Cada enemigo muestra su daño y en cuántos turnos pega. No hay reloj.')}</li><li>奥 ${tr('Secret technique: 8 correct answers charge it. Build the reading with tiles, in order. It hits everyone, and a mistake does not hurt.','Técnica secreta: se carga con 8 aciertos. Armás la lectura con fichas, en orden. Golpea a todos, y si te equivocás no duele.')}</li><li>⛩ ${tr('Shrines offer a blessing, and shops sell upgrades for fragments.','Los santuarios ofrecen una bendición y las tiendas venden mejoras por fragmentos.')}</li><li>↔ ${tr('Switching target deals 25% more. Tap an enemy to choose it.','Cambiar de enemigo pega 25% más. Tocá uno para elegirlo.')}</li><li>★ ${tr('Get a character right first try in 3 fights to master it.','Acertá un carácter a la primera en 3 peleas para dominarlo.')}</li><li>◈ ${tr('Melt items you do not use into fragments and improve the ones you do, up to +10.','Fundí lo que no uses en fragmentos y mejorá lo que sí, hasta +10.')}</li><li>✦ ${tr('No item answers for you: every correct answer has a damage limit, so knowing always matters.','Ningún objeto responde por vos: cada acierto tiene un tope de daño, así que siempre importa saber.')}</li></ul>
       <button type="button" class="button-secondary" data-tower="sound" aria-pressed="${profile.sound}">${tr('Sound','Sonido')}: ${profile.sound ? tr('on','activado') : tr('off','apagado')}</button>
+      <button type="button" class="button-secondary" data-tower="fast" aria-pressed="${profile.fast}">${tr('Fast animations','Animaciones rápidas')}: ${profile.fast ? tr('on','activado') : tr('off','apagado')}</button>
+      ${japaneseVoice() ? `<button type="button" class="button-secondary" data-tower="voice" aria-pressed="${profile.voice}">${tr('Say each answer in Japanese','Decir cada respuesta en japonés')}: ${profile.voice ? tr('on','activado') : tr('off','apagado')}</button>` : `<p class="tower-note">🔇 ${tr('This device has no Japanese voice installed.','Este dispositivo no tiene una voz japonesa instalada.')}</p>`}
+      <h3>${tr('Backup','Copia de seguridad')}</h3><p class="tower-note">${tr('Tower progress lives only on this device. Save a file before the trip, or use it to move to another phone.','El progreso de la torre queda solo en este dispositivo. Guardá un archivo antes del viaje o usalo para pasarlo a otro celular.')}</p><button type="button" class="button-secondary" data-tower="export">${tr('Save a backup','Guardar una copia')}</button><button type="button" class="button-secondary" data-tower="import">${tr('Restore a backup','Restaurar una copia')}</button>
       <h3>${tr('Upgrades during a run','Mejoras durante la partida')}</h3><ul class="tower-collection">${Object.keys(relicInfo).sort((a, b) => Engine.relics[a].level - Engine.relics[b].level).map(id => { const locked = Engine.relics[id].level > level(); return `<li class="${locked ? 'is-locked' : ''}">${relicTile(id)}<span><strong>${escapeHtml(relicInfo[id][1])} · ${escapeHtml(say(relicInfo[id][2]))}</strong><small>${locked ? tr(`Unlocks at level ${Engine.relics[id].level}`,`Se desbloquea en el nivel ${Engine.relics[id].level}`) : escapeHtml(relicText(id))}</small></span></li>`; }).join('')}</ul>`;
   }
   let tab = 'explore';
@@ -222,15 +300,16 @@
     run = run && run.screen !== 'over' ? run : null;
     const stored = storedRun();
     run = null;
+    dojo = null;
     const info = Engine.levelInfo(profile.xp);
     const fresh = kit.deckFrom(kit.chosen()).length;
     const next = Object.keys(relicInfo).filter(id => Engine.relics[id].level > info.level).sort((a, b) => Engine.relics[a].level - Engine.relics[b].level)[0];
-    const tabs = [['explore',tr('Map','Mapa'),0],['gear',tr('Gear','Equipo'),betterItems()],['goals',tr('Rewards','Premios'),readyGoals()],['guide',tr('Guide','Guía'),0]];
+    const tabs = [['explore',tr('Map','Mapa'),0],['gear',tr('Gear','Equipo'),betterItems()],['album',tr('Album','Álbum'),0],['goals',tr('Rewards','Premios'),readyGoals()],['guide',tr('Guide','Guía'),0]];
     show('camp', `${levelBar(info)}<p class="tower-next">${next ? tr(`Level ${Engine.relics[next].level} unlocks ${relicInfo[next][0]} (${relicInfo[next][2][0]}).`,`En el nivel ${Engine.relics[next].level} desbloqueás ${relicInfo[next][0]} (${relicInfo[next][2][1]}).`) : tr('You unlocked every upgrade.','Desbloqueaste todas las mejoras.')} ${tr('Every level: +2 health.','Cada nivel: +2 de vida.')}</p>
       <div class="tower-stats"><div><b>${World.powerOf(profile, info.level)}</b><span>${tr('Power','Poder')}</span></div><div><b>${masteredTotal()}</b><span>★ ${tr('Mastered','Dominados')}</span></div><div><b>${profile.dust}</b><span>◈ ${tr('Fragments','Fragmentos')}</span></div></div>
       ${stored ? `<button type="button" class="button-primary" data-tower="continue">${tr('Continue','Continuar')} · ${escapeHtml(placeName(stored))} · ${floorName(stored.floor)} →</button>` : ''}
       <div class="tower-tabs" role="tablist">${tabs.map(([id, label, badge]) => `<button type="button" role="tab" data-tower-tab="${id}" aria-selected="${tab === id}">${label}${badge ? `<sup>${badge}</sup>` : ''}</button>`).join('')}</div>
-      <div role="tabpanel">${{explore:() => exploreTab(fresh), gear:gearTab, goals:goalsTab, guide:guideTab}[tab]()}</div>`);
+      <div role="tabpanel">${{explore:() => exploreTab(fresh), gear:gearTab, album:albumTab, goals:goalsTab, guide:guideTab}[tab]()}</div>`);
     view.ready = 0;
   }
   function placeSheet(id) {
@@ -244,8 +323,8 @@
       const index = World.dungeonIndex(id), place = places[id], done = World.cleared(profile, id);
       head = `${banner(id, done, place.glyph)}<h2>${escapeHtml(say([place.en, place.es]))}</h2><p lang="ja">${place.jp} · ${place.read}</p><p>${escapeHtml(say(place.rule))}</p><p class="tower-note">${World.dungeons[index].floors} ${tr('floors','pisos')} · ${tr('Boss','Jefe')}: <span lang="ja">${place.boss[0]}</span> ${place.boss[1]} · ${tr('Your power','Tu poder')}: ${power}</p><p class="tower-power">✸ ${place.boss[1]}: ${escapeHtml(say(powers[World.dungeons[index].power]))}</p>`;
       options = Array.from({length:Math.max(3, done + 1)}, (_, tier) => tier).slice(-5).map(tier => {
-        const advised = World.advised(World.challenge(index, tier)), open = tier <= done;
-        return `<button type="button" class="tower-card${tier < done ? ' is-cleared' : ''}" data-tower-start="${id}" data-value="${tier}"${open ? '' : ' disabled'}>${art(id, tier, `<b>${open ? tier < done ? '★' : '⚔️' : '🔒'}</b>`, 'is-thumb')}<span><strong>${tierName(tier)} · ${mood(tier)}</strong><span>${open ? `${tr('Suggested power','Poder sugerido')}: ${advised}${power < advised * .75 ? ` · ${tr('dangerous','peligroso')}` : ''}` : tr('Clear the previous difficulty.','Completá la dificultad anterior.')}</span><span>${tier < done ? tr('Cleared. Repeat it for more items.','Completado. Repetilo por más objetos.') : tier ? tr('First time: 2 items, one epic or better.','Primera vez: 2 objetos, uno épico o mejor.') : tr('First time: 2 rare items or better.','Primera vez: 2 objetos raros o mejores.')}</span></span></button>`;
+        const advised = World.advised(World.challenge(index, tier)), open = tier <= done, extra = World.revenge(profile, id, tier);
+        return `<button type="button" class="tower-card${tier < done ? ' is-cleared' : ''}" data-tower-start="${id}" data-value="${tier}"${open ? '' : ' disabled'}>${art(id, tier, `<b>${open ? tier < done ? '★' : '⚔️' : '🔒'}</b>`, 'is-thumb')}<span><strong>${tierName(tier)} · ${mood(tier)}</strong><span>${open ? `${tr('Suggested power','Poder sugerido')}: ${advised}${power < advised * .75 ? ` · ${tr('dangerous','peligroso')}` : ''}` : tr('Clear the previous difficulty.','Completá la dificultad anterior.')}</span><span>${tier < done ? tr('Cleared. Repeat it for more items.','Completado. Repetilo por más objetos.') : tier ? tr('First time: 2 items, one epic or better.','Primera vez: 2 objetos, uno épico o mejor.') : tr('First time: 2 rare items or better.','Primera vez: 2 objetos raros o mejores.')}</span>${extra ? `<span>↻ ${tr(`Rematch: you start with ${extra} extra upgrade${extra > 1 ? 's' : ''}.`,`Revancha: empezás con ${extra} mejora${extra > 1 ? 's' : ''} de regalo.`)}</span>` : ''}</span></button>`;
       });
     }
     show('camp', `<div class="tower-center">${head}<div class="tower-cards">${options.join('')}</div>${modeToggle()}<button type="button" class="button-secondary" data-tower="camp">← ${tr('Back to the map','Volver al mapa')}</button></div>`);
@@ -266,7 +345,7 @@
     view.ready = 0;
   }
   function prizeSheet(result) {
-    show('camp', `<div class="tower-center"><h2>${tr('Reward!','¡Premio!')}</h2><p>+${result.dust} ◈</p>${dropCard(result.item)}<button type="button" class="button-primary" data-tower="camp">${tr('Continue','Seguir')} →</button></div>`);
+    show('camp', `<div class="tower-center"><h2>${tr('Reward!','¡Premio!')}</h2><p>+${result.dust} ◈</p>${result.item ? dropCard(result.item) : `<p class="tower-note">${tr('Next item','Próximo objeto')}: ${profile.errands % 3}/3</p>`}<button type="button" class="button-primary" data-tower="camp">${tr('Continue','Seguir')} →</button></div>`);
     view.sub = {prize:result};
     view.ready = 0;
   }
@@ -283,7 +362,7 @@
     saveProfile();
     gear = World.gearOf(profile);
     const index = World.dungeonIndex(id), dungeon = World.dungeons[index], challenge = dungeon ? World.challenge(index, value) : 1;
-    run = engine.newRun({keys:[...items.keys()], sources:kit.chosen(), level:level(), endless:profile.endless, dungeon:dungeon?.id || null, floors:dungeon?.floors || 0, rule:dungeon?.rule || 'calm', power:dungeon?.power || null, scale:World.scaleOf(challenge), challenge, floor:dungeon ? 1 : value});
+    run = engine.newRun({keys:[...items.keys()], sources:kit.chosen(), level:level(), endless:profile.endless, dungeon:dungeon?.id || null, floors:dungeon?.floors || 0, rule:dungeon?.rule || 'calm', power:dungeon?.power || null, scale:World.scaleOf(challenge), challenge, floor:dungeon ? 1 : value, boost:dungeon ? World.revenge(profile, id, value) : 0});
     run.tier = dungeon ? value : 0;
     run.found = [];
     run.stats.startXp = profile.xp;
@@ -305,10 +384,12 @@
     render();
   }
   function render() {
-    ({fight:startFight, reward:rewardScreen, doors:doorsScreen, chest:chestScreen, over:overScreen, clear:clearScreen})[run.screen]();
+    ({fight:startFight, reward:rewardScreen, doors:doorsScreen, chest:chestScreen, shop:shopScreen, shrine:shrineScreen, over:overScreen, clear:clearScreen})[run.screen]();
   }
 
-  const meet = item => `<li><span class="tower-meet-glyph ${kit.glyphClass(item.surface)}" lang="ja">${escapeHtml(item.surface)}</span><span>${item.readings.length ? `<strong>${escapeHtml(kit.readingLabel(item))}</strong>` : ''}${item.meanings.length ? `<em>${escapeHtml(kit.meaningLabel(item))}</em>` : ''}</span></li>`;
+  const kanaLabel = item => { const kana = kanaFor(item); return kana && kana !== item.surface ? `<b lang="ja">${escapeHtml(kana)}</b>` : ''; };
+  const meet = item => `<li><span class="tower-meet-glyph ${kit.glyphClass(item.surface)}" lang="ja">${escapeHtml(item.surface)}</span><span>${item.readings.length ? `<strong>${kanaLabel(item)} ${escapeHtml(kit.readingLabel(item))}</strong>` : ''}${item.meanings.length ? `<em>${escapeHtml(kit.meaningLabel(item))}</em>` : ''}</span>${voiceButton(item)}</li>`;
+  const lesson = item => `<ul class="tower-meet">${meet(item)}</ul>${item.note ? `<p class="tower-note">${escapeHtml(item.note)}</p>` : ''}${kit.examples(item) ? `<h3>${tr('You will see it in','Lo vas a ver en')}</h3>${kit.examples(item)}` : ''}`;
   function startFight() {
     const fight = run.fight;
     const fresh = engine.needsIntro(run);
@@ -319,7 +400,7 @@
         : fight.kind === 'rival' ? tr('It beat you before. Win to heal and get a better upgrade.','Te ganó antes. Si la vencés, te curás y elegís una mejora más fuerte.')
           : fight.kind === 'elite' ? tr('More health, better upgrade.','Más vida, mejor recompensa.') : tr('Take a good look before fighting.','Miralo bien antes de pelear.');
       const shown = fresh.length ? fresh : fight.kind === 'rival' ? [fight.enemies[0].faces[0]] : [];
-      show('intro', `<div class="tower-center">${fight.kind === 'boss' ? banner(run.dungeon || 'tower', run.tier, run.floors && !finalBoss() ? '守' : boss[0]) : ''}<h2>${title}</h2><p>${text}</p>${fight.enemies[0].power ? `<p class="tower-power">✸ ${escapeHtml(say(powers[fight.enemies[0].power]))}</p>` : ''}${shown.length ? `<ul class="tower-meet">${shown.map(key => meet(items.get(key))).join('')}</ul>` : ''}<button type="button" class="button-primary" data-tower="fight">${tr('Fight!','¡A pelear!')} →</button></div>`);
+      show('intro', `<div class="tower-center">${fight.kind === 'boss' ? banner(run.dungeon || 'tower', run.tier, run.floors && !finalBoss() ? '守' : boss[0]) : ''}<h2>${title}</h2><p>${text}</p>${fight.enemies[0].power ? `<p class="tower-power">✸ ${escapeHtml(say(powers[fight.enemies[0].power]))}</p>` : ''}${shown.length === 1 ? lesson(items.get(shown[0])) : shown.length ? `<ul class="tower-meet">${shown.map(key => meet(items.get(key))).join('')}</ul>` : ''}<button type="button" class="button-primary" data-tower="fight">${tr('Fight!','¡A pelear!')} →</button></div>`);
       return;
     }
     fightScreen();
@@ -340,18 +421,30 @@
     const turns = foe.wait <= 1 ? tr('now','ya') : tr(`in ${foe.wait}`,`en ${foe.wait}`);
     return engine.healsNext(run, foe) ? `✚ ${turns}` : `${engine.isCharged(foe) ? '✸' : '⚔'} ${engine.strikeAmount(run, foe)} · ${turns}`;
   }
+  const beastOf = foe => foe.boss && (!run.floors || finalBoss()) ? run.dungeon || zone().beast : '';
   function enemyInner(foe) {
     const item = items.get(Engine.faceOf(foe));
     const kind = run.fight.kind;
-    return `<span class="tower-intent${foe.wait <= 1 ? ' is-soon' : ''}">${intentHtml(foe)}</span><span class="tower-body">${kind === 'fight' || foe.minion ? '' : `<span class="tower-crown" lang="ja" aria-hidden="true">${kind === 'boss' ? run.floors && !finalBoss() ? '守' : zone().boss[0] : kind === 'rival' ? '⚑' : '▲'}</span>`}<span class="tower-eyes" aria-hidden="true"><i></i><i></i></span><span class="tower-glyph ${kit.glyphClass(item.surface)}" lang="ja">${escapeHtml(item.surface)}</span></span><span class="tower-bar"><i style="width:${foe.hp / foe.max * 100}%"></i><b>${foe.hp}/${foe.max}</b></span><span class="tower-foot">${foe.trait ? `<em title="${escapeHtml(say(traitText[foe.trait]))}">${traitIcon[foe.trait]}</em>` : ''}${pips(item.key)}</span>`;
+    const beast = beastOf(foe);
+    return `<span class="tower-intent${foe.wait <= 1 ? ' is-soon' : ''}">${intentHtml(foe)}</span><span class="tower-body">${beast ? '<span class="tower-ears" aria-hidden="true"><i></i><i></i></span>' : ''}${kind === 'fight' || foe.minion ? '' : `<span class="tower-crown" lang="ja" aria-hidden="true">${kind === 'boss' ? run.floors && !finalBoss() ? '守' : zone().boss[0] : kind === 'rival' ? '⚑' : '▲'}</span>`}<span class="tower-eyes" aria-hidden="true"><i></i><i></i></span><span class="tower-glyph ${kit.glyphClass(item.surface)}" lang="ja">${escapeHtml(item.surface)}</span></span><span class="tower-bar"><i style="width:${foe.hp / foe.max * 100}%"></i><b>${foe.hp}/${foe.max}</b></span><span class="tower-foot">${foe.trait ? `<em title="${escapeHtml(say(traitText[foe.trait]))}">${traitIcon[foe.trait]}</em>` : ''}${pips(item.key)}</span>`;
   }
   function heroHtml() {
     return `<div class="tower-hero"><span class="tower-bar is-hero"><i style="width:${run.hp / run.maxHp * 100}%"></i><b>♥ ${run.hp}/${run.maxHp}</b></span><span class="tower-shield" title="${escapeHtml(tr('Shield','Escudo'))}">⛨ ${run.shield}</span><span class="tower-ki" title="Ki" aria-label="Ki ${run.ki}/${engine.kiMax()}">${'◆'.repeat(run.ki)}<i>${'◇'.repeat(Math.max(0, engine.kiMax() - run.ki))}</i></span></div>`;
   }
   const relicRow = () => `<div class="tower-relics">${Object.entries(run.relics).filter(([, amount]) => amount).map(([id, amount]) => relicTile(id, amount > 1 ? `<sub>${amount}</sub>` : '')).join('')}</div>`;
+  const allyHtml = () => profile.ally ? beastMark(profile.ally, 'is-partner') : '';
+  function cheer(combo) {
+    const line = cheers.find(([need]) => combo >= need && combo % 5 === 0), scene = stage.querySelector('.tower-scene');
+    if (!line || !scene) return;
+    scene.querySelector('.tower-cheer')?.remove();
+    scene.insertAdjacentHTML('beforeend', `<span class="tower-cheer"><b>×${combo}</b> <span lang="ja">${line[1]}</span><small>${line[2]} · ${say(line[3])}</small></span>`);
+    const node = scene.lastElementChild;
+    flash(scene.querySelector('.is-partner'), 'is-happy');
+    setTimeout(() => node.remove(), 1700);
+  }
   function fightScreen() {
     const fight = run.fight;
-    show('fight', `<div class="tower-scene">${art(run.dungeon || 'tower', run.tier)}<span class="tower-watermark" lang="ja" aria-hidden="true">${zone().glyph}</span><div class="tower-enemies" data-count="${fight.enemies.length}" data-kind="${fight.kind}"></div></div><div id="towerHero"></div>${relicRow()}<div id="towerPanel" class="tower-panel"></div>`, false);
+    show('fight', `<div class="tower-scene">${art(run.dungeon || 'tower', run.tier)}<span class="tower-watermark" lang="ja" aria-hidden="true">${zone().glyph}</span><div class="tower-enemies" data-count="${fight.enemies.length}" data-kind="${fight.kind}"></div>${allyHtml()}</div><div id="towerHero"></div>${relicRow()}<div id="towerPanel" class="tower-panel"></div>`, false);
     paintFight();
     actionsPanel();
   }
@@ -364,6 +457,7 @@
     stage.querySelectorAll('.tower-enemy').forEach((button, index) => {
       const foe = run.fight.enemies[index];
       button.className = `tower-enemy${foe.trait ? ` trait-${foe.trait}` : ''}${foe.boss ? ' is-boss' : ''}${foe.minion ? ' is-minion' : ''}${foe.hp <= 0 ? ' is-dead' : ''}${index === run.fight.target && foe.hp > 0 ? ' is-target' : ''}`;
+      button.dataset.beast = beastOf(foe);
       button.disabled = foe.hp <= 0;
       button.setAttribute('aria-pressed', String(index === run.fight.target));
       button.innerHTML = enemyInner(foe);
@@ -384,11 +478,37 @@
     const cost = engine.strongCost(run), canStrong = run.ki >= cost;
     view.q = null;
     view.busy = false;
+    $('towerPanel').classList.remove('is-done');
     view.ready = performance.now() + 200;
-    $('towerPanel').innerHTML = `<p class="tower-line">${foe.trait ? escapeHtml(say(traitText[foe.trait])) : tr('Your turn','Tu turno')}</p><div class="tower-actions">
+    const need = engine.focusMax(), focus = Math.min(need, run.focus || 0);
+    const line = foe.trait ? escapeHtml(say(traitText[foe.trait])) : tr('Your turn','Tu turno');
+    $('towerPanel').innerHTML = `${focus >= need ? `<button type="button" class="tower-secret" data-tower-action="secret"><span lang="ja">奥義</span><strong>${tr('Secret technique!','¡Técnica secreta!')}</strong><b>${power('secret')}</b></button>` : `<div class="tower-status"><p class="tower-line">${line}</p><span class="tower-focus" title="${tr('Secret technique','Técnica secreta')}" aria-label="${tr('Secret technique','Técnica secreta')} ${focus}/${need}"><span lang="ja">奥義</span><i><u style="width:${focus / need * 100}%"></u></i></span></div>`}<div class="tower-actions">
       <button type="button" data-tower-action="attack"><span aria-hidden="true">⚔️</span><strong>${tr('Attack','Atacar')}</strong><small>${say(askText[wanted.attack.mode])}</small><b>${power('attack')} · +1◆</b></button>
       <button type="button" data-tower-action="strong"${canStrong ? '' : ' disabled'}><span aria-hidden="true">🔥</span><strong>${tr('Strong hit','Golpe fuerte')}</strong><small>${say(askText[wanted.strong.mode])}</small><b>${power('strong')} · −${cost}◆</b></button>
       <button type="button" data-tower-action="guard"><span aria-hidden="true">🛡️</span><strong>${tr('Defend','Defender')}</strong><small>${tr('Which one is it?','¿Cuál es?')}</small><b>+${engine.guardAmount(run)} · +${1 + (run.relics.moon || 0)}◆</b></button></div>`;
+  }
+  function puzzleFor(item) {
+    const given = item.readings.length || kanaFor(item) ? Kana.puzzle(item.surface, item.readings.slice(0, 2).sort((a, b) => b.length - a.length)[0] || '', {trusted:!item.custom, kana:item.source?.kana || ''}) : null;
+    return given && {item, mode:'puzzle', type:'romaji', puzzle:given, picked:[]};
+  }
+  function puzzlePanel(q) {
+    if (view.q !== q) view.ready = performance.now() + 260;
+    $('towerPanel').classList.remove('is-done');
+    view.q = q;
+    const {answer, tiles} = q.puzzle;
+    $('towerPanel').innerHTML = `<p class="tower-line"><span lang="ja">奥義</span> <strong lang="ja">${escapeHtml(q.item.surface)}</strong>${q.item.meanings.length ? ` · ${escapeHtml(kit.meaningLabel(q.item))}` : ''}<span class="tower-ask">${tr('Build the reading','Armá la lectura')}</span></p><div class="tower-slots" lang="ja">${answer.map((_, index) => `<span class="${index === q.picked.length ? 'is-now' : ''}">${q.picked[index] === undefined ? '' : escapeHtml(tiles[q.picked[index]])}</span>`).join('')}<button type="button" data-tower-tile="-1" aria-label="${tr('Erase','Borrar')}"${q.picked.length ? '' : ' disabled'}>⌫</button></div><div class="tower-tiles" lang="ja">${tiles.map((tile, index) => `<button type="button" data-tower-tile="${index}"${q.picked.includes(index) ? ' disabled' : ''}>${escapeHtml(tile)}</button>`).join('')}</div><div id="towerFeedback" class="tower-feedback" role="status"></div>`;
+  }
+  function pickTile(index) {
+    const q = view?.q;
+    if (q?.mode !== 'puzzle' || view.busy || performance.now() < view.ready) return;
+    if (index < 0) q.picked.pop(); else if (q.puzzle.tiles[index] !== undefined && !q.picked.includes(index)) q.picked.push(index); else return;
+    puzzlePanel(q);
+    if (q.picked.length < q.puzzle.answer.length) return;
+    const correct = q.picked.map(entry => q.puzzle.tiles[entry]).join('') === q.puzzle.answer.join('');
+    stage.querySelectorAll('.tower-tiles button,.tower-slots button').forEach(button => { button.disabled = true; });
+    $('towerPanel').classList.add('is-done');
+    stage.querySelectorAll('.tower-slots span').forEach((slot, place) => { slot.className = slot.textContent === q.puzzle.answer[place] ? 'is-right' : 'is-wrong'; });
+    if (view.screen === 'dojo') resolveDojo(q, correct); else resolveFight(q, correct);
   }
   function build(item, options) {
     return kit.question(item, options) || kit.question(item) || {item, mode:'surface', type:item.meanings.length ? 'meaning' : 'romaji', prompt:item.meanings.length ? kit.meaningLabel(item) : kit.readingLabel(item), options:[{label:item.surface, correct:true}]};
@@ -402,9 +522,16 @@
   function chooseAction(action) {
     if (!view || view.screen !== 'fight' || view.busy || view.q || performance.now() < view.ready) return;
     if (action === 'strong' && run.ki < engine.strongCost(run)) return;
+    if (action === 'secret' && (run.focus || 0) < engine.focusMax()) return;
     const key = action === 'guard' ? engine.guardKey(run) : Engine.faceOf(run.fight.enemies[run.fight.target]);
     const item = items.get(key);
     view.action = action;
+    if (action === 'secret') {
+      const q = puzzleFor(item);
+      if (q) { puzzlePanel(q); return; }
+      questionPanel(build(item, {mode:'meaning', size:6}), '奥義 ');
+      return;
+    }
     questionPanel(build(item, plan(item)[action]), {attack:'⚔️ ', strong:'🔥 ', guard:'🛡️ '}[action]);
   }
   function learn(q, correct, touched) {
@@ -417,13 +544,17 @@
     }
     return null;
   }
-  function settle(events, conquered, correct) {
+  function settle(events, conquered, correct, action = null) {
     const before = level();
+    const errandsBefore = readyErrands();
+    const charged = (run.focus || 0) >= engine.focusMax();
     const won = events.find(event => event.type === 'win');
     const depth = engine.depth(run);
     profile.xp += events.filter(event => event.type === 'xp').reduce((sum, event) => sum + event.amount, 0) + (conquered ? 5 : 0);
     if (correct) { profile.right++; profile.combo = Math.max(profile.combo, run.combo); }
     if (won?.kind === 'boss') profile.bosses++;
+    for (const [name, happened] of [['right',correct],[action,correct && ['strong','guard','secret'].includes(action)],['master',conquered],['fights',won],['boss',won?.kind === 'boss'],['flawless',won && run.flawless],['chest',events.some(event => event.type === 'open')]]) if (happened) World.tick(profile, name);
+    if (events.some(event => ['clear','over'].includes(event.type))) logRun();
     const source = won?.kind || (events.some(event => event.type === 'open') ? 'chest' : null);
     if (source) {
       run.dust = {fight:1, elite:3, rival:3, chest:2, boss:6}[source];
@@ -443,10 +574,18 @@
     if (now > before) engine.levelUp(run, now);
     saveProfile();
     saveRun();
-    if (now <= before) return conquered ? tr(`★ ${conquered.surface} mastered! It is now your ally.`,`★ ¡${conquered.surface} dominado! Ahora es tu aliado.`) : '';
+    const total = masteredTotal(), rank = World.rankOf(total);
+    if (conquered && rank.index > World.rankOf(total - 1).index) { beep('level'); return tr(`New rank: ${rank.name}! ${total} characters mastered.`,`¡Nuevo rango: ${rank.name}! ${total} caracteres dominados.`); }
+    if (now <= before) return conquered ? tr(`★ ${conquered.surface} mastered! It is now your ally.`,`★ ¡${conquered.surface} dominado! Ahora es tu aliado.`)
+      : readyErrands() > errandsBefore ? tr('Errand done! Claim it in Rewards.','¡Encargo cumplido! Reclamalo en Premios.')
+        : charged && correct && !profile.taught && run.screen === 'fight' ? (profile.taught = true, saveProfile(), tr('Secret technique ready! Build the reading with tiles.','¡Técnica secreta lista! Armá la lectura con fichas.')) : '';
     const unlocked = Object.keys(relicInfo).filter(id => Engine.relics[id].level > before && Engine.relics[id].level <= now);
     beep('level');
     return tr(`Level ${now}! +2 health`,`¡Nivel ${now}! +2 de vida`) + (unlocked.length ? tr(` · New upgrade: `,` · Mejora nueva: `) + unlocked.map(id => relicInfo[id][0]).join(' ') : '');
+  }
+  function logRun() {
+    const total = run.stats.right + run.stats.wrong;
+    World.record(profile, {dungeon:run.dungeon, tier:run.tier || 0, floor:run.top, clear:run.screen === 'clear', accuracy:total ? Math.round(run.stats.right / total * 100) : 0, combo:run.stats.best});
   }
   function float(target, text, kind) {
     if (!target) return;
@@ -491,6 +630,7 @@
       else if (event.type === 'mend') { shown.foes[event.index] += event.amount; setBar(foe.querySelector('.tower-bar'), shown.foes[event.index], shown.max[event.index]); float(foe, `+${event.amount}`, 'heal'); wait = 200; }
       else if (event.type === 'shield') { float($('towerHero'), `⛨ +${event.amount}`, 'heal'); wait = 260; }
       else if (event.type === 'heal') { shown.hp += event.amount; setBar(heroBar(), shown.hp, run.maxHp, '♥ '); float($('towerHero'), `♥ +${event.amount}`, 'heal'); wait = 200; }
+      else if (event.type === 'fizzle') { float($('towerHero'), tr('It slipped away','Se escapó'), 'hurt'); wait = 260; }
       else if (event.type === 'saved') { float($('towerHero'), '本 ✓', 'heal'); wait = 260; }
       else if (event.type === 'revive') { shown.hp = event.amount; setBar(heroBar(), shown.hp, run.maxHp, '♥ '); float($('towerHero'), '心 ♥', 'heal'); wait = 500; }
       else if (event.type === 'strike') {
@@ -505,17 +645,24 @@
     }
   }
   const answerText = item => `<span lang="ja">${escapeHtml(item.surface)}</span> = ${escapeHtml([kit.readingLabel(item), kit.meaningLabel(item)].filter(Boolean).join(' · '))}`;
-  async function answerFight(index) {
-    const q = view.q, action = view.action, token = view;
-    const correct = q.options[index].correct;
+  function answerFight(index) {
+    const q = view.q;
+    kit.paintOptions($('towerPanel'), q, index);
+    resolveFight(q, q.options[index].correct);
+  }
+  const feedbackHtml = (q, correct) => `<p class="${correct ? 'is-right' : 'is-wrong'}">${correct ? '✓' : '✕'} ${answerText(q.item)}</p>${correct ? '' : voiceButton(q.item)}`;
+  async function resolveFight(q, correct) {
+    const action = view.action, token = view;
     const fight = run.fight;
     const shown = {hp:run.hp, foes:fight.enemies.map(foe => foe.hp), max:fight.enemies.map(foe => foe.max)};
     view.busy = true;
     const conquered = learn(q, correct, fight.touched);
     const events = engine.act(run, action, correct, q.item.key, Boolean(conquered));
-    const message = settle(events, conquered, correct);
-    kit.paintOptions($('towerPanel'), q, index);
-    $('towerFeedback').innerHTML = `<p class="${correct ? 'is-right' : 'is-wrong'}">${correct ? '✓' : '✕'} ${answerText(q.item)}</p>`;
+    const message = settle(events, conquered, correct, action);
+    $('towerFeedback').innerHTML = feedbackHtml(q, correct);
+    if (profile.voice) speak(q.item);
+    if (correct) cheer(run.combo);
+    if (correct && action === 'secret') flash(stage.querySelector('.tower-scene'), 'is-secret');
     beep(correct ? action === 'attack' ? 'hit' : action : 'wrong');
     if (message) toast(message);
     await animate(events, shown);
@@ -537,7 +684,8 @@
     const events = engine.answerChest(run, correct);
     const message = settle(events, conquered, correct);
     kit.paintOptions($('towerPanel'), q, index);
-    $('towerFeedback').innerHTML = `<p class="${correct ? 'is-right' : 'is-wrong'}">${correct ? '✓' : '✕'} ${answerText(q.item)}</p>`;
+    $('towerFeedback').innerHTML = feedbackHtml(q, correct);
+    if (profile.voice) speak(q.item);
     beep(correct ? 'hit' : 'wrong');
     if (message) toast(message);
     view.after = () => { const stuck = events.some(event => event.type === 'stuck'); render(); if (stuck) toast(tr('The chest stayed locked. Those characters will come back.','El cofre quedó cerrado. Esos caracteres van a volver.')); };
@@ -549,6 +697,90 @@
     show('chest', `<div class="tower-scene">${art(run.dungeon || 'tower', run.tier)}<div class="tower-chest"><h2>${tr('A locked chest','Un cofre cerrado')}</h2><p>${tr(`Get ${Math.ceil(chest.keys.length * .6)} of ${chest.keys.length} right to win an upgrade. Nothing hurts you here.`,`Acertá ${Math.ceil(chest.keys.length * .6)} de ${chest.keys.length} para llevarte una mejora. Acá nada te lastima.`)}</p><p class="tower-locks">${chest.keys.map((_, index) => index < chest.step ? '●' : '○').join(' ')} · ✓ ${chest.right}</p></div></div><div id="towerPanel" class="tower-panel"></div>`, false);
     questionPanel(build(items.get(chest.keys[chest.step])), '');
   }
+  function shopScreen() {
+    show('shop', `<div class="tower-center"><p class="tower-sign" lang="ja" aria-hidden="true">🏮 店 🏮</p><h2>${tr('A small shop','Una tiendita')}</h2><p>${tr('Pay with your fragments.','Pagás con tus fragmentos.')} <strong>◈ ${profile.dust}</strong> · ♥ ${run.hp}/${run.maxHp}</p><div class="tower-cards">${run.shop.map((entry, index) => { const info = relicInfo[entry.type === 'tea' ? 'tea' : entry.id]; return `<button type="button" class="tower-card${entry.type === 'relic' ? ` rarity-${Engine.relics[entry.id].rarity}` : ''}" data-tower-buy="${index}"${entry.sold || entry.price > profile.dust ? ' disabled' : ''}><span class="tower-card-glyph" lang="ja">${info[0]}</span><span><small>${entry.type === 'tea' ? 'ocha' : say(rarities[Engine.relics[entry.id].rarity])}</small><strong>${entry.type === 'tea' ? tr('A cup of tea','Una taza de té') : `${escapeHtml(info[1])} · ${escapeHtml(say(info[2]))}`}</strong><span>${entry.type === 'tea' ? tr('Heals 35% of your health.','Cura 35% de tu vida.') : escapeHtml(relicText(entry.id))}</span></span><b class="tower-tag">${entry.sold ? '✓' : `◈ ${entry.price}`}</b></button>`; }).join('')}</div><button type="button" class="button-primary" data-tower="leave">${tr('Keep climbing','Seguir camino')} →</button></div>`);
+  }
+  function shrineScreen() {
+    const price = engine.offering(run), wishes = [['gift','供',tr('Offering','Ofrenda'),tr(`Give ${price} health and choose a powerful upgrade.`,`Entregás ${price} de vida y elegís una mejora poderosa.`),run.hp <= price],['heal','祈',tr('Prayer','Plegaria'),tr('Recover 25% of your health.','Recuperás 25% de la vida.'),run.hp >= run.maxHp],['focus','奥',tr('Meditation','Meditación'),tr('Your secret technique is ready at once.','Tu técnica secreta queda lista en el acto.'),(run.focus || 0) >= engine.focusMax()]];
+    show('shrine', `<div class="tower-center"><p class="tower-sign" aria-hidden="true">⛩️</p><h2>${tr('A quiet shrine','Un santuario en silencio')}</h2><p lang="ja">神社 · jinja</p><p>♥ ${run.hp}/${run.maxHp}</p><div class="tower-cards">${wishes.map(([id, glyph, name, text, blocked]) => `<button type="button" class="tower-card" data-tower-wish="${id}"${blocked ? ' disabled' : ''}><span class="tower-card-glyph" lang="ja">${glyph}</span><span><strong>${name}</strong><span>${text}</span></span></button>`).join('')}</div><button type="button" class="button-secondary" data-tower="leave">${tr('Bow and move on','Saludar y seguir')} →</button></div>`);
+  }
+
+  const ladder = ['meaning','reading','surface','puzzle'];
+  function openDojo(keys = null, learning = false) {
+    const deck = kit.deckFrom(kit.chosen());
+    if (!deck.length) return;
+    begin(deck);
+    const known = deck.map(item => item.key).filter(key => memory(key).seen).sort((a, b) => streak(a) - streak(b) || missRate(b) - missRate(a) || (memory(a).at || 0) - (memory(b).at || 0));
+    const wanted = (keys || []).filter(key => items.has(key));
+    const fresh = kit.shuffle(deck.map(item => item.key).filter(key => !memory(key).seen));
+    const queue = learning && fresh.length ? fresh : wanted.length ? wanted : [...known.filter(key => streak(key) < Engine.MASTERED), ...fresh, ...known.filter(key => streak(key) >= Engine.MASTERED)];
+    dojo = {queue, learning:learning && fresh.length > 0, news:0, batch:[], step:{}, due:{}, n:0, right:0, wrong:0, combo:0, last:null, xp:0};
+    run = null;
+    nextDojo();
+  }
+  function nextDojo() {
+    const ready = () => dojo.batch.filter(key => key !== dojo.last && dojo.due[key] <= dojo.n).sort((a, b) => dojo.due[a] - dojo.due[b]);
+    while (dojo.batch.length < 6 && dojo.queue.length && (ready().length < 3 || dojo.batch.length < 3)) { const key = dojo.queue.shift(); dojo.batch.push(key); dojo.step[key] = 0; dojo.due[key] = dojo.n; if (!memory(key).seen) break; }
+    const key = ready()[0] || dojo.batch.filter(entry => entry !== dojo.last).sort((a, b) => dojo.due[a] - dojo.due[b])[0] || dojo.batch[0];
+    const item = items.get(key);
+    dojo.last = key;
+    dojo.n++;
+    if (!memory(key).seen) {
+      show('intro', `<div class="tower-center"><h2>${item.group === 'word' ? tr('A new word','Una palabra nueva') : tr('A new character','Un carácter nuevo')}${dojo.learning ? ` · ${dojo.news + 1}` : ''}</h2><p>${tr('Take a good look. It comes back right away.','Miralo bien. Vuelve enseguida.')}</p>${lesson(item)}<button type="button" class="button-primary" data-tower="met">${tr('Got it','Listo')} →</button></div>`);
+      view.meets = key;
+      if (profile.voice) speak(item);
+      hud();
+      return;
+    }
+    const step = dojo.step[key], q = ladder[step] === 'puzzle' ? puzzleFor(item) : null;
+    show('dojo', `<div class="tower-scene">${art('tower', 0)}<span class="tower-watermark" lang="ja" aria-hidden="true">道</span><div class="tower-enemies" data-count="1" data-kind="dojo"><div class="tower-enemy is-dummy"><span class="tower-body"><span class="tower-eyes" aria-hidden="true"><i></i><i></i></span><span class="tower-glyph ${kit.glyphClass(item.surface)}" lang="ja">${ladder[step] === 'surface' ? '？' : escapeHtml(item.surface)}</span></span><span class="tower-foot">${ladder.map((_, index) => index < step ? '●' : '○').join(' ')}</span></div></div>${allyHtml()}</div><div id="towerHero"><div class="tower-hero"><span class="tower-bar is-hero"><i style="width:${dojo.right % 10 * 10}%"></i><b>◈ ${dojo.right % 10}/10</b></span><span class="tower-shield">✓ ${dojo.right}</span><span class="tower-ki">×${dojo.combo}</span></div></div><div class="tower-relics"></div><div id="towerPanel" class="tower-panel"></div>`, false);
+    if (q) puzzlePanel(q);
+    else questionPanel(build(item, {mode:ladder[step] === 'puzzle' ? 'reading' : ladder[step], size:4, ...(step === 2 ? {similar} : {})}), '');
+  }
+  function answerDojo(index) {
+    const q = view.q;
+    kit.paintOptions($('towerPanel'), q, index);
+    resolveDojo(q, q.options[index].correct);
+  }
+  async function resolveDojo(q, correct) {
+    const key = q.item.key, token = view, before = level(), errandsBefore = readyErrands(), step = dojo.step[key], top = step >= ladder.length - 1, had = streak(key);
+    view.busy = true;
+    kit.grade(q, correct, top);
+    dojo.combo = correct ? dojo.combo + 1 : 0;
+    let message = '';
+    if (correct) {
+      dojo.right++;
+      profile.right++;
+      profile.xp += top ? 5 : 2;
+      profile.combo = Math.max(profile.combo, dojo.combo);
+      World.tick(profile, 'right');
+      World.tick(profile, 'dojo');
+      if (dojo.right % 10 === 0) { profile.dust += 2; message = tr('10 more! +2 ◈','¡10 más! +2 ◈'); }
+      if (top) {
+        dojo.batch = dojo.batch.filter(entry => entry !== key);
+        dojo.queue.push(key);
+        if (had < Engine.MASTERED && streak(key) >= Engine.MASTERED) { World.tick(profile, 'master'); message = tr(`★ ${q.item.surface} mastered!`,`★ ¡${q.item.surface} dominado!`); }
+      } else { dojo.step[key]++; dojo.due[key] = dojo.n + [2,4,6][step]; }
+    } else {
+      dojo.wrong++;
+      dojo.step[key] = 0;
+      dojo.due[key] = dojo.n + 2;
+    }
+    if (level() > before) message = tr(`Level ${level()}! +2 health`,`¡Nivel ${level()}! +2 de vida`);
+    else if (!message && readyErrands() > errandsBefore) message = tr('Errand done! Claim it in Rewards.','¡Encargo cumplido! Reclamalo en Premios.');
+    saveProfile();
+    if (dojo.right && message) toast(message);
+    $('towerFeedback').innerHTML = feedbackHtml(q, correct);
+    stage.querySelector('.is-dummy .tower-glyph').textContent = q.item.surface;
+    stage.querySelector('.is-dummy .tower-glyph').className = `tower-glyph ${kit.glyphClass(q.item.surface)}`;
+    if (profile.voice) speak(q.item);
+    beep(correct ? 'hit' : 'wrong');
+    if (correct) { flash(stage.querySelector('.is-dummy'), 'is-hit'); cheer(dojo.combo); }
+    hud();
+    view.after = nextDojo;
+    if (correct) { await pause(message ? 1100 : 750); if (view === token) nextDojo(); }
+    else { $('towerFeedback').insertAdjacentHTML('beforeend', `<button type="button" class="button-primary" data-tower="next">${tr('Continue','Seguir')} →</button>`); $('towerFeedback').scrollIntoView({block:'nearest'}); }
+  }
   function practised() {
     const list = Object.entries(run.practised || {}).filter(([key]) => items.has(key));
     return list.length ? `<ul class="tower-batch is-row">${list.map(([key, first]) => `<li class="${first ? 'is-up' : ''}"><span class="${kit.glyphClass(items.get(key).surface)}" lang="ja">${escapeHtml(items.get(key).surface)}</span>${pips(key)}<small>${first ? tr('+1','+1') : tr('comes back','vuelve')}</small></li>`).join('')}</ul>` : '';
@@ -559,12 +791,14 @@
     const place = places[run.dungeon], next = run.tier + 1;
     show('clear', `<div class="tower-center">${banner(run.dungeon, run.prize.first ? next : run.tier, place.glyph)}<h2>${tr('Dungeon cleared!','¡Calabozo completado!')}</h2><p>${escapeHtml(placeName(run))} ${'★'.repeat(Math.min(3, next))}</p><p>+${run.prize.dust} ◈ · ${run.stats.right}/${run.stats.right + run.stats.wrong} ${tr('correct','aciertos')}</p>${levelBar(Engine.levelInfo(profile.xp))}${drops(run.loot).map(dropCard).join('')}
       ${run.prize.first ? `<p class="tower-power">${tr(`Unlocked: ${tierName(next)} · ${mood(next)}`,`Desbloqueaste: ${tierName(next)} · ${mood(next)}`)}${run.tier === 0 && World.dungeonIndex(run.dungeon) < World.dungeons.length - 1 ? ` + ${escapeHtml(say([places[World.dungeons[World.dungeonIndex(run.dungeon) + 1].id].en, places[World.dungeons[World.dungeonIndex(run.dungeon) + 1].id].es]))}` : ''}</p>` : ''}
-      <button type="button" class="button-primary" data-tower="camp">${tr('To the map','Al mapa')} →</button></div>${run.stats.gained.length ? `<h3>★ ${tr('Mastered in this run','Dominados en esta partida')}</h3>${chips(run.stats.gained)}` : ''}${run.stats.missed.length ? `<h3>${tr('They will come back','Van a volver')}</h3>${chips(run.stats.missed.slice(-8).reverse())}` : ''}`);
+      ${run.prize.first ? `<div class="tower-joined">${beastMark(run.dungeon)}<p><strong>${run.tier ? tr(`${place.boss[1]} grew stronger`,`${place.boss[1]} se hizo más fuerte`) : tr(`${place.boss[1]} wants to join you`,`${place.boss[1]} quiere acompañarte`)}</strong> ${escapeHtml(allyLine(run.dungeon, Math.min(3, next)))}</p>${profile.ally === run.dungeon ? '' : `<button type="button" class="button-secondary" data-tower-ally="${run.dungeon}">${tr('Take it with me','Llevarlo conmigo')}</button>`}</div>` : ''}
+      ${run.prize.first && World.dungeons.every(dungeon => World.cleared(profile, dungeon.id) > run.tier) ? `<p class="tower-power">🎉 ${tr(`You cleared all 10 dungeons on ${tierName(run.tier)}!`,`¡Completaste los 10 calabozos en ${tierName(run.tier)}!`)}</p>` : ''}
+      <button type="button" class="button-primary" data-tower="camp">${tr('To the map','Al mapa')} →</button>${run.stats.missed.length ? `<button type="button" class="button-secondary" data-tower="review">${tr('Practise what I missed','Repasar lo que fallé')}</button>` : ''}</div>${run.stats.gained.length ? `<h3>★ ${tr('Mastered in this run','Dominados en esta partida')}</h3>${chips(run.stats.gained)}` : ''}${run.stats.missed.length ? `<h3>${tr('They will come back','Van a volver')}</h3>${chips(run.stats.missed.slice(-8).reverse())}` : ''}`);
     beep('level');
   }
   function rewardScreen() {
-    const titles = {boss:tr('Boss defeated!','¡Venciste al jefe!'), rival:tr('Rival defeated!','¡Venciste a tu rival!'), elite:tr('Tough enemy defeated!','¡Venciste al enemigo difícil!'), chest:tr('Chest open!','¡Cofre abierto!')};
-    show('reward', `<div class="tower-center"><h2>${titles[run.cleared] || tr('Victory!','¡Victoria!')}</h2>${practised()}${levelBar(Engine.levelInfo(profile.xp))}${lootHtml()}<p>${tr('Choose an upgrade for this run.','Elegí una mejora para esta partida.')}</p><div class="tower-cards">${run.offer.map(id => { const info = relicInfo[id], entry = Engine.relics[id], have = run.relics[id] || 0; return `<button type="button" class="tower-card rarity-${entry.rarity}" data-tower-relic="${id}"><span class="tower-card-glyph" lang="ja">${info[0]}</span><span><small>${say(rarities[entry.rarity])}${have ? ` · ${tr('you have','tenés')} ${have}` : ''}</small><strong>${escapeHtml(info[1])} · ${escapeHtml(say(info[2]))}</strong><span>${escapeHtml(relicText(id))}</span></span></button>`; }).join('')}</div></div>`);
+    const titles = {boss:tr('Boss defeated!','¡Venciste al jefe!'), rival:tr('Rival defeated!','¡Venciste a tu rival!'), elite:tr('Tough enemy defeated!','¡Venciste al enemigo difícil!'), chest:tr('Chest open!','¡Cofre abierto!'), shrine:tr('The shrine answers','El santuario responde')};
+    show('reward', `<div class="tower-center"><h2>${titles[run.cleared] || tr('Victory!','¡Victoria!')}</h2>${practised()}${levelBar(Engine.levelInfo(profile.xp))}${run.cleared === 'shrine' ? '' : lootHtml()}<p>${tr('Choose an upgrade for this run.','Elegí una mejora para esta partida.')}</p><div class="tower-cards">${run.offer.map(id => { const info = relicInfo[id], entry = Engine.relics[id], have = run.relics[id] || 0; return `<button type="button" class="tower-card rarity-${entry.rarity}" data-tower-relic="${id}"><span class="tower-card-glyph" lang="ja">${info[0]}</span><span><small>${say(rarities[entry.rarity])}${have ? ` · ${tr('you have','tenés')} ${have}` : ''}</small><strong>${escapeHtml(info[1])} · ${escapeHtml(say(info[2]))}</strong><span>${escapeHtml(relicText(id))}</span></span></button>`; }).join('')}</div><button type="button" class="button-secondary" data-tower="reroll"${engine.rerollCost(run) > profile.dust ? ' disabled' : ''}>↻ ${tr('See other options','Ver otras opciones')} · ${engine.rerollCost(run) ? `◈ ${engine.rerollCost(run)} (${tr('you have','tenés')} ${profile.dust})` : tr('free','gratis')}</button></div>`);
   }
   const doorInfo = {
     fight:['⚔️',['Fight','Pelea'],['Normal enemies and one upgrade.','Enemigos comunes y una mejora.']],
@@ -572,6 +806,8 @@
     rival:['⚑',['Rival','Rival'],['','']],
     rest:['🍵',['Rest','Descanso'],['Recover part of your health.','Recuperás parte de tu vida.']],
     chest:['🔒',['Chest','Cofre'],['3 questions without danger. Get 2 right to open it.','3 preguntas sin peligro. Acertá 2 para abrirlo.']],
+    shrine:['⛩️',['Shrine','Santuario'],['Choose one of three blessings.','Elegís una de tres bendiciones.']],
+    shop:['🏮',['Shop','Tienda'],['Upgrades and tea in exchange for fragments.','Mejoras y té a cambio de fragmentos.']],
     boss:['♛',['Boss','Jefe'],['Your hardest characters together. Epic reward and healing.','Tus caracteres más difíciles, todos juntos. Premio épico y curación.']]
   };
   function doorsScreen() {
@@ -592,17 +828,71 @@
     kit.writeStore('tower', null);
     show('over', `<div class="tower-center"><h2>${tr('The climb ends here','Hasta acá llegaste')}</h2><p class="tower-score">${floorName(run.top)}${run.floors ? `/${run.floors}` : ''}</p><p>${run.floors ? escapeHtml(placeName(run)) : run.top >= profile.best ? tr('Your best climb!','¡Tu mejor subida!') : `${tr('Best','Récord')}: ${floorName(profile.best)}`}</p><p class="tower-note">${tr('You keep your level and every item you found.','Conservás tu nivel y todos los objetos que encontraste.')}</p>${levelBar(after)}<p>+${profile.xp - (stats.startXp || 0)} XP${after.level > before.level ? ` · ${tr('Level','Nivel')} ${before.level} → ${after.level}` : ''}</p>
       <div class="tower-stats"><div><b>${total ? Math.round(stats.right / total * 100) : 0}%</b><span>${stats.right}/${total} ${tr('correct','aciertos')}</span></div><div><b>${stats.kills}</b><span>${tr('Defeated','Vencidos')}</span></div><div><b>×${stats.best}</b><span>${tr('Best streak','Mejor racha')}</span></div></div>
-      <button type="button" class="button-primary" data-tower="again">${tr('Try again','Intentar de nuevo')} →</button><button type="button" class="button-secondary" data-tower="camp">${tr('To the map','Al mapa')}</button></div>${drops(run.found).length ? `<h3>${tr('Items found','Objetos encontrados')}</h3><div class="tower-cards">${drops(run.found).map(dropCard).join('')}</div>` : ''}
+      <button type="button" class="button-primary" data-tower="again">${tr('Try again','Intentar de nuevo')} →</button>${stats.missed.length ? `<button type="button" class="button-secondary" data-tower="review">${tr('Practise what I missed','Repasar lo que fallé')}</button>` : ''}<button type="button" class="button-secondary" data-tower="camp">${tr('To the map','Al mapa')}</button></div>${drops(run.found).length ? `<h3>${tr('Items found','Objetos encontrados')}</h3><div class="tower-cards">${drops(run.found).map(dropCard).join('')}</div>` : ''}
       ${stats.gained.length ? `<h3>★ ${tr('Mastered in this run','Dominados en esta partida')}</h3>${chips(stats.gained)}` : ''}${stats.missed.length ? `<h3>${tr('They will come back','Van a volver')}</h3>${chips(stats.missed.slice(-8).reverse())}` : ''}`);
   }
 
   const keepPlace = (draw, focus) => { const top = stage.firstElementChild.scrollTop; draw(); stage.firstElementChild.scrollTop = top; if (focus) stage.querySelector(focus)?.focus({preventScroll:true}); };
   function redraw() {
-    if (view.screen === 'camp') { const sub = view.sub; if (sub?.item) itemSheet(sub.item); else if (sub?.place) placeSheet(sub.place); else if (sub?.prize) prizeSheet(sub.prize); else camp(); }
+    if (view.screen === 'camp') { const sub = view.sub; if (sub?.item) itemSheet(sub.item); else if (sub?.place) placeSheet(sub.place); else if (sub?.prize) prizeSheet(sub.prize); else if (sub?.char) charSheet(sub.char); else camp(); }
     else if (view.screen === 'over') overScreen();
     else render();
   }
+  async function exportBackup() {
+    const data = JSON.stringify({type:'ktf-tower-backup', version:1, exportedAt:new Date().toISOString(), progress:kit.memory(), profile, run:storedRun()});
+    const name = `kana-tower-${new Date().toISOString().slice(0, 10)}.json`;
+    try {
+      const file = new File([data], name, {type:'application/json'});
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({files:[file]})) { await navigator.share({files:[file]}); return; }
+    } catch (error) { if (error.name === 'AbortError') return; }
+    const url = URL.createObjectURL(new Blob([data], {type:'application/json'})), link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    toast(tr('Backup saved.','Copia guardada.'));
+  }
+  function importBackup() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const valid = value => value && typeof value === 'object' && !Array.isArray(value);
+        if (data?.type !== 'ktf-tower-backup' || data.version !== 1 || !valid(data.progress) || !valid(data.profile)) throw new Error('Invalid backup');
+        const whole = value => Math.max(0, Math.floor(Number(value)) || 0);
+        const progress = Object.fromEntries(Object.entries(data.progress).filter(([, row]) => valid(row)).map(([key, row]) => [key, {seen:whole(row.seen), right:whole(row.right), wrong:whole(row.wrong), streak:whole(row.streak), ...(row.at ? {at:whole(row.at)} : {})}]));
+        const next = World.profileOf(data.profile);
+        if (!view || !confirm(tr(`This backup is level ${Engine.levelInfo(next.xp).level} with ${Object.keys(progress).length} characters. It replaces what you have now. Continue?`,`Esta copia es de nivel ${Engine.levelInfo(next.xp).level} con ${Object.keys(progress).length} caracteres. Reemplaza lo que tenés ahora. ¿Seguir?`))) return;
+        kit.writeStore('progress', progress);
+        kit.loadMemory();
+        kit.writeStore('tower-profile', next);
+        kit.writeStore('tower', data.run?.v === 2 ? data.run : null);
+        profile = loadProfile();
+        run = null;
+        gear = World.gearOf(profile);
+        camp();
+        toast(tr('Backup restored.','Copia restaurada.'));
+      } catch (_) { toast(tr('That file is not a tower backup.','Ese archivo no es una copia de la torre.')); }
+    });
+    input.click();
+  }
   function command(name) {
+    if (['fast','voice'].includes(name)) { profile[name] = !profile[name]; saveProfile(); keepPlace(redraw, `[data-tower=${name}]`); if (name === 'voice' && profile.voice) speak({surface:'よろしく', readings:[]}); return; }
+    if (name === 'dojo') { openDojo(); return; }
+    if (name === 'dojohard') { openDojo(albumDeck().map(item => item.key)); return; }
+    if (name === 'review') { const missed = [...run.stats.missed].reverse(); kit.writeStore('tower', null); openDojo(missed); return; }
+    if (name === 'learn') { openDojo(null, true); return; }
+    if (name === 'met') { dojo.news++; kit.stat(view.meets).seen++; kit.saveMemory(); window.KTFStudyClock?.onGuided({id:'feed:' + view.meets, kana:items.get(view.meets).surface}, 'review'); nextDojo(); return; }
+    if (name === 'more') { shown += 120; keepPlace(camp); return; }
+    if (name === 'best') { changeGear(() => World.equipBest(profile)); return; }
+    if (name === 'export') { exportBackup(); return; }
+    if (name === 'import') { importBackup(); return; }
+    if (name === 'leave') { if (engine.leave(run)) { saveRun(); render(); } return; }
+    if (name === 'reroll') { const cost = engine.rerollCost(run); if (cost > profile.dust || !engine.reroll(run)) return; profile.dust -= cost; saveProfile(); saveRun(); keepPlace(render); return; }
     if (name === 'continue') resume();
     else if (name === 'deck') kit.toSetup();
     else if (name === 'again') newRun(run.dungeon || 'tower', run.dungeon ? run.tier : 1);
@@ -627,15 +917,18 @@
     keepPlace(redraw);
   }
   function choose(index) {
-    if (!view?.q || view.busy || performance.now() < view.ready || !view.q.options[index]) return;
+    if (!view?.q?.options || view.busy || performance.now() < view.ready || !view.q.options[index]) return;
     if (view.screen === 'fight') answerFight(index);
     else if (view.screen === 'chest') answerChest(index);
+    else if (view.screen === 'dojo') answerDojo(index);
   }
   stage.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || button.disabled || !view) return;
     const data = button.dataset;
     if (data.feedOption !== undefined) choose(Number(data.feedOption));
+    else if (data.towerTile !== undefined) pickTile(Number(data.towerTile));
+    else if (data.towerSay !== undefined) speak(items.get(data.towerSay) || kit.deckFrom(kit.chosen()).find(item => item.key === data.towerSay));
     else if (data.towerAction) chooseAction(data.towerAction);
     else if (data.towerTarget !== undefined) {
       if (view.screen !== 'fight' || view.busy || view.q) return;
@@ -653,6 +946,12 @@
     else if (data.towerForge) { changeGear(() => World.forge(profile, Number(data.towerForge))); beep('strong'); }
     else if (data.towerMelt) { const amount = World.melt(profile, Number(data.towerMelt)); if (amount) { saveProfile(); camp(); toast(`+${amount} ◈`); } }
     else if (data.towerGoal) { const result = World.claim(profile, data.towerGoal, masteredTotal()); if (result) { gear = World.gearOf(profile); saveProfile(); beep('level'); prizeSheet(result); } }
+    else if (data.towerErrand) { const result = World.finish(profile, data.towerErrand); if (result) { gear = World.gearOf(profile); saveProfile(); beep('level'); if (result.item) prizeSheet(result); else { keepPlace(camp); toast(`+${result.dust} ◈`); } } }
+    else if (data.towerAlly) changeGear(() => { profile.ally = profile.ally === data.towerAlly ? null : data.towerAlly; return true; });
+    else if (data.towerFilter) { filter = data.towerFilter; shown = 60; keepPlace(camp, `[data-tower-filter=${filter}]`); }
+    else if (data.towerChar !== undefined) charSheet(data.towerChar);
+    else if (data.towerBuy !== undefined) { const paid = engine.buy(run, Number(data.towerBuy), profile.dust); if (paid) { profile.dust -= paid; saveProfile(); saveRun(); beep('guard'); keepPlace(render); } }
+    else if (data.towerWish) { if (engine.pray(run, data.towerWish)) { beep('level'); saveRun(); render(); } }
     else if (data.towerRelic) { if (engine.takeRelic(run, data.towerRelic)) { settle([], null); render(); if (!run.floors && run.floor > 1 && run.floor % Engine.BOSS_EVERY === 1) toast(tr(`New zone: ${zone().en}`,`Zona nueva: ${zone().es}`)); } }
     else if (data.towerDoor !== undefined) {
       const result = engine.openDoor(run, Number(data.towerDoor));
@@ -663,8 +962,8 @@
     } else if (data.tower) command(data.tower);
   });
   window.KTFTower = {
-    open() { run = null; profile = loadProfile(); gear = World.gearOf(profile); tab = 'explore'; camp(); },
-    stop() { view = null; run = null; stage.replaceChildren(); },
+    open() { run = null; profile = loadProfile(); gear = World.gearOf(profile); tab = 'explore'; filter = 'all'; shown = 60; dojo = null; try { speechSynthesis.getVoices(); } catch (_) {} camp(); saveProfile(); },
+    stop() { view = null; run = null; dojo = null; try { speechSynthesis.cancel(); } catch (_) {} stage.replaceChildren(); },
     back() { if (!view || view.screen === 'camp' && !view.sub) return false; if (run?.screen === 'clear') kit.writeStore('tower', null); camp(); return true; },
     hasRun:() => Boolean(storedRun()),
     summary() {
@@ -672,10 +971,12 @@
       return stored ? tr(`Run in progress: ${placeName(stored)}, floor ${stored.floor}. You are level ${info.level}.`,`Partida en curso: ${placeName(stored)}, piso ${stored.floor}. Sos nivel ${info.level}.`) : tr('Dungeons, bosses and loot. You fight by answering, with no clock, and it saves every turn.','Calabozos, jefes y objetos. Peleás respondiendo, sin reloj, y se guarda en cada turno.');
     },
     key(event) {
-      if (!/^[1-6]$/.test(event.key) || !view) return;
+      if (event.key === 'Backspace' && view?.q?.mode === 'puzzle') { event.preventDefault(); pickTile(-1); return; }
+      if (!/^[1-9]$/.test(event.key) || !view) return;
       const index = Number(event.key) - 1;
-      if (view.q) choose(index);
-      else if (view.screen === 'fight') { const action = ['attack','strong','guard'][index]; if (action) chooseAction(action); }
+      if (view.q?.mode === 'puzzle') pickTile(index);
+      else if (view.q) choose(index);
+      else if (view.screen === 'fight') { const action = ['attack','strong','guard','secret'][index]; if (action) chooseAction(action); }
       else stage.querySelectorAll('[data-tower-relic],[data-tower-door]')[index]?.click();
     }
   };

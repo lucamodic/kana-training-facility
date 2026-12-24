@@ -4,7 +4,7 @@
   const bridge = window.KTFBridge;
   const cloud = window.KTFCloud;
   const tr = (en, es) => bridge.getLanguage() === 'es' ? es : en;
-  const modules = ['KTFRomaji','KTFMeaning','KTFStudyUI','KTFCloud','KTFLearning','KTFCustomCollection','KTFPacks','KTFGrammar','KTFGrammarData','KTFReview','KTFStudyClock','KTFFeed'];
+  const modules = ['KTFRomaji','KTFMeaning','KTFStudyUI','KTFCloud','KTFLearning','KTFCustomCollection','KTFPacks','KTFGrammar','KTFGrammarData','KTFReview','KTFStudyClock','KTFFeed','KTFTowerEngine','KTFTowerWorld','KTFTower'];
   let report = null;
   let checking = null;
   let preparing = false;

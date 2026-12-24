@@ -159,4 +159,32 @@
     };
     hint();document.addEventListener('ktf:languagechange',hint);
   });
+  const widgets={globalStudyClock:['study clock','reloj de estudio','My study time','Mi tiempo de estudio'],miniTodo:['mini to-do','mini to-do','My mini to-do','Mi mini to-do']};
+  const widgetKey=id=>`ktf-widget-closed-v1:${id}`;
+  const closedWidgets=new Set(Object.keys(widgets).filter(id=>{try{return localStorage.getItem(widgetKey(id))==='true';}catch(_){return false;}}));
+  function renderWidgets(){
+    const es=window.KTFBridge?.getLanguage()==='es';
+    for(const [id,names] of Object.entries(widgets)){
+      const closed=closedWidgets.has(id);
+      $(id)?.classList.toggle('is-closed',closed);
+      const close=document.querySelector(`[data-widget-close=${id}]`),open=document.querySelector(`[data-widget-open=${id}]`);
+      if(close){close.title=es?`Cerrar ${names[1]}`:`Close ${names[0]}`;close.setAttribute('aria-label',close.title);}
+      if(open){open.textContent=`+ ${names[es?3:2]}`;open.hidden=!closed;}
+    }
+    if($('widgetRestore'))$('widgetRestore').hidden=!closedWidgets.size;
+  }
+  function setWidget(id,closed){
+    if(closed)closedWidgets.add(id);else closedWidgets.delete(id);
+    try{localStorage.setItem(widgetKey(id),String(closed));}catch(_){}
+    renderWidgets();
+    if(!closed)window.dispatchEvent(new Event('resize'));
+  }
+  document.addEventListener('click',event=>{
+    const close=event.target.closest('[data-widget-close]'),open=event.target.closest('[data-widget-open]');
+    if(close)setWidget(close.dataset.widgetClose,true);
+    else if(open)setWidget(open.dataset.widgetOpen,false);
+  });
+  document.addEventListener('ktf:languagechange',renderWidgets);
+  document.addEventListener('DOMContentLoaded',renderWidgets);
+  renderWidgets();
 })();

@@ -72,7 +72,7 @@
   const overlaps = (a, b) => { const set = new Set(a.map(plain)); return b.some(value => set.has(plain(value))); };
   const meaningLabel = item => item.meanings.slice(0, 2).join(' · ');
   const readingLabel = item => item.readings.slice(0, 2).join(' · ');
-  function question(item) {
+  function question(item, {mode:wanted, size = 4, similar} = {}) {
     const modes = [];
     if (item.meanings.length) modes.push('meaning', 'meaning');
     if (item.readings.length) modes.push('reading');
@@ -80,13 +80,14 @@
     const pool = [...shuffle(deck.filter(other => other.group === item.group)),
       ...shuffle(item.group === 'word' ? bridge.travelWords() : bridge.catalog[item.group]).map(mainItem),
       ...shuffle(deck.filter(other => other.group !== item.group))];
-    for (const mode of shuffle(modes)) {
+    if (similar) pool.sort((a, b) => similar(item, b) - similar(item, a));
+    for (const mode of wanted ? [wanted] : shuffle(modes)) {
       const field = mode === 'reading' || (mode === 'surface' && !item.meanings.length) ? 'readings' : 'meanings';
       const label = mode === 'surface' ? other => other.surface : field === 'readings' ? readingLabel : meaningLabel;
       const options = [{label:label(item), correct:true}];
       const used = new Set([plain(options[0].label)]);
       for (const other of pool) {
-        if (options.length === 4) break;
+        if (options.length === size) break;
         if (other.key === item.key || !other[field].length || overlaps(item[field], other[field])) continue;
         const text = label(other);
         if (used.has(plain(text))) continue;
@@ -100,10 +101,10 @@
     }
     return null;
   }
-  function grade(q, correct) {
+  function grade(q, correct, advance = true) {
     const row = stat(q.item.key);
     row.seen = Math.max(1, row.seen);
-    if (correct) { row.right++; row.streak++; } else { row.wrong++; row.streak = 0; }
+    if (correct) { row.right++; if (advance) row.streak++; } else { row.wrong++; row.streak = 0; }
     saveMemory();
     play.answers++;
     if (correct) { play.combo++; play.right++; } else play.combo = 0;
@@ -283,7 +284,7 @@
   }
 
   function renderHud() {
-    if (!play) return;
+    if (!play || play.mode === 'tower') return;
     const mastered = deck.filter(item => memory[item.key]?.streak >= 3).length;
     const seen = deck.filter(item => memory[item.key]?.seen).length;
     $('feedHud').textContent = play.mode === 'rain'
@@ -306,7 +307,10 @@
     $('feedStart').textContent = tr('Swipe the feed →','Deslizar el feed →');
     $('rainStart').textContent = tr('Play Character Rain →','Jugar a Lluvia de caracteres →');
     $('rainHelp').textContent = tr(`Answer before it lands. You have 3 lives. Best: ${readStore('best', 0)}`,`Respondé antes de que toque el piso. Tenés 3 vidas. Récord: ${readStore('best', 0)}`);
+    $('towerStart').textContent = tr('Enter the Kanji Tower →','Entrar a la Torre de los kanjis →');
+    $('towerHelp').textContent = window.KTFTower.summary();
     $('feedStart').disabled = $('rainStart').disabled = !deck.length;
+    $('towerStart').disabled = !deck.length && !window.KTFTower.hasRun();
     $('feedExit').setAttribute('aria-label', tr('Close','Cerrar'));
     $('feedPrev').setAttribute('aria-label', tr('Previous','Anterior'));
     $('feedNext').setAttribute('aria-label', tr('Next','Siguiente'));
@@ -314,18 +318,19 @@
   function stopPlay() {
     if (!play) return;
     cancelAnimationFrame(play.frame);
+    if (play.mode === 'tower') window.KTFTower.stop();
     window.KTFStudyClock?.onQuizFinish({source:'review', kind:'review', mode:play.mode});
     play = null;
     $('feedScroll').replaceChildren();
   }
   function showSetup() {
     stopPlay();
-    for (const id of ['feedPlay','rainPlay','feedHud']) $(id).hidden = true;
+    for (const id of ['feedPlay','rainPlay','towerPlay','feedHud']) $(id).hidden = true;
     $('feedSetup').hidden = false;
     renderSetup();
   }
   function start(mode) {
-    if (!deck.length) return;
+    if (!deck.length && !(mode === 'tower' && window.KTFTower.hasRun())) return;
     stopPlay();
     const seen = deck.filter(item => memory[item.key]?.seen), fresh = shuffle(deck.filter(item => !memory[item.key]?.seen));
     const old = shuffle(seen).sort((a, b) => stat(a.key).streak - stat(b.key).streak);
@@ -337,7 +342,9 @@
     $('feedHud').hidden = false;
     $('feedPlay').hidden = mode !== 'feed';
     $('rainPlay').hidden = mode !== 'rain';
-    if (mode === 'feed') {
+    $('towerPlay').hidden = mode !== 'tower';
+    if (mode === 'tower') window.KTFTower.open();
+    else if (mode === 'feed') {
       $('feedScroll').scrollTop = 0;
       settle();
       $('feedScroll').focus({preventScroll:true});
@@ -358,13 +365,13 @@
     if (!$('feedDialog').open) $('feedDialog').showModal();
     showSetup();
   }
-  const exit = () => { if (play) showSetup(); else $('feedDialog').close(); };
+  const exit = () => { if (play?.mode === 'tower' && window.KTFTower.back()) return; if (play) showSetup(); else $('feedDialog').close(); };
 
   const dialog = document.createElement('dialog');
   dialog.id = 'feedDialog';
   dialog.className = 'feed-dialog';
   dialog.setAttribute('aria-labelledby', 'feedTitle');
-  dialog.innerHTML = `<div class="feed-shell"><header class="feed-bar"><span class="feed-brand" aria-hidden="true">あ✦</span><span id="feedHud" class="feed-hud" hidden></span><button type="button" class="mini-button" id="feedExit">✕</button></header><section id="feedSetup" class="feed-setup"><h2 id="feedTitle"></h2><p id="feedIntro" class="subtle"></p><div id="feedSources" class="feed-sources"></div><p id="feedDuplicates" class="feed-duplicates" role="status" hidden></p><p id="feedTotal" class="feed-total" role="status"></p><button type="button" class="button-primary" id="feedStart" data-feed-start="feed"></button><button type="button" class="button-secondary" id="rainStart" data-feed-start="rain"></button><p id="rainHelp" class="subtle"></p></section><section id="feedPlay" class="feed-play" hidden><div id="feedScroll" class="feed-scroll" tabindex="0"></div><div class="feed-nav"><button type="button" class="mini-button" id="feedPrev">↑</button><button type="button" class="mini-button" id="feedNext">↓</button></div></section><section id="rainPlay" class="rain-play" hidden><div id="rainGame" class="rain-game"><p id="rainAsk" class="feed-ask"></p><div id="rainSky" class="rain-sky"><div id="rainDrop" class="rain-drop"></div></div><p id="rainFeedback" class="rain-feedback" role="status"></p><div id="rainOptions" class="feed-options"></div></div><div id="rainResult" class="rain-result" hidden></div></section></div>`;
+  dialog.innerHTML = `<div class="feed-shell"><header class="feed-bar"><span class="feed-brand" aria-hidden="true">あ✦</span><span id="feedHud" class="feed-hud" hidden></span><button type="button" class="mini-button" id="feedExit">✕</button></header><section id="feedSetup" class="feed-setup"><h2 id="feedTitle"></h2><p id="feedIntro" class="subtle"></p><div id="feedSources" class="feed-sources"></div><p id="feedDuplicates" class="feed-duplicates" role="status" hidden></p><p id="feedTotal" class="feed-total" role="status"></p><button type="button" class="button-primary" id="towerStart" data-feed-start="tower"></button><p id="towerHelp" class="subtle"></p><button type="button" class="button-secondary" id="feedStart" data-feed-start="feed"></button><button type="button" class="button-secondary" id="rainStart" data-feed-start="rain"></button><p id="rainHelp" class="subtle"></p></section><section id="towerPlay" class="tower" hidden></section><section id="feedPlay" class="feed-play" hidden><div id="feedScroll" class="feed-scroll" tabindex="0"></div><div class="feed-nav"><button type="button" class="mini-button" id="feedPrev">↑</button><button type="button" class="mini-button" id="feedNext">↓</button></div></section><section id="rainPlay" class="rain-play" hidden><div id="rainGame" class="rain-game"><p id="rainAsk" class="feed-ask"></p><div id="rainSky" class="rain-sky"><div id="rainDrop" class="rain-drop"></div></div><p id="rainFeedback" class="rain-feedback" role="status"></p><div id="rainOptions" class="feed-options"></div></div><div id="rainResult" class="rain-result" hidden></div></section></div>`;
   document.body.append(dialog);
   $('feedSources').addEventListener('change', event => {
     if (event.target.checked) chosen.add(event.target.value); else chosen.delete(event.target.value);
@@ -388,10 +395,11 @@
   $('feedPrev').addEventListener('click', () => move(-1));
   $('feedNext').addEventListener('click', () => move(1));
   $('feedExit').addEventListener('click', exit);
-  dialog.addEventListener('cancel', event => { if (event.target === dialog && play) { event.preventDefault(); showSetup(); } });
+  dialog.addEventListener('cancel', event => { if (event.target === dialog && play) { event.preventDefault(); exit(); } });
   dialog.addEventListener('close', event => { if (event.target === dialog) stopPlay(); });
   dialog.addEventListener('keydown', event => {
     if (!play || event.repeat) return;
+    if (play.mode === 'tower') { window.KTFTower.key(event); return; }
     if (/^[1-4]$/.test(event.key)) {
       const index = Number(event.key) - 1;
       if (play.mode === 'rain') { if (play.q?.options[index]) answerRain(index); }
@@ -400,10 +408,12 @@
   });
   const label = () => {
     $('openFeedLabel').textContent = tr('Swipe & play','Deslizá y jugá');
-    $('openFeedHelp').textContent = tr('An endless feed and a mini-game with your packs. Works offline.','Un feed sin fin y un minijuego con tus packs. Funciona sin conexión.');
+    $('openFeedHelp').textContent = tr('Climb the Kanji Tower, swipe an endless feed or play Character Rain with your packs. Works offline.','Subí la Torre de los kanjis, deslizá un feed sin fin o jugá a Lluvia de caracteres con tus packs. Funciona sin conexión.');
   };
   $('openFeedButton').addEventListener('click', () => open());
   document.addEventListener('ktf:languagechange', label);
   label();
-  window.KTFFeed = {open, combine, customItem, mainItem};
+  window.KTFFeed = {open, combine, customItem, mainItem, kit:{tr, escapeHtml, shuffle, glyphClass, readingLabel, meaningLabel, examples, question, grade, optionButtons, paintOptions, readStore, writeStore, saveMemory, stat,
+    memory:() => memory, loadMemory:() => { memory = readStore('progress', {}); }, deck:() => deck, setDeck:items => { deck = items; }, chosen:() => [...chosen], chosenNames:() => sources().filter(source => chosen.has(source.id)).map(source => source.name), toSetup:() => showSetup(),
+    deckFrom:ids => combine(sources().filter(source => ids.includes(source.id)).flatMap(source => source.items)).items}};
 })();

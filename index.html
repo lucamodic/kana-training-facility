@@ -13,27 +13,30 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kana Training">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=34.0">
-  <script src="./romaji.js?v=34.0" defer></script>
-  <script src="./meaning.js?v=34.0" defer></script>
-  <script src="./study-ui.js?v=34.0" defer></script>
-  <script src="./app.js?v=34.0" defer></script>
-  <script src="./study-clock.js?v=34.0" defer></script>
-  <script src="./config.js?v=34.0" defer></script>
-  <script src="./cloud-sync.js?v=34.0" defer></script>
-  <script src="./learning-progress.js?v=34.0" defer></script>
-  <script src="./manga-cache.js?v=34.0" defer></script>
-  <script src="./manga-reader.js?v=34.0" defer></script>
-  <script src="./custom-collection.js?v=34.0" defer></script>
-  <script src="./packs.js?v=34.0" defer></script>
-  <script src="./mini-todo.js?v=34.0" defer></script>
-  <script src="./custom-json.js?v=34.0" defer></script>
-  <script src="./grammar-data.js?v=34.0" defer></script>
-  <script src="./grammar.js?v=34.0" defer></script>
-  <script src="./review-scheduler.js?v=34.0" defer></script>
-  <script src="./spaced-review.js?v=34.0" defer></script>
-  <script src="./feed.js?v=34.0" defer></script>
-  <script src="./offline-readiness.js?v=34.0" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=35.0">
+  <script src="./romaji.js?v=35.0" defer></script>
+  <script src="./meaning.js?v=35.0" defer></script>
+  <script src="./study-ui.js?v=35.0" defer></script>
+  <script src="./app.js?v=35.0" defer></script>
+  <script src="./study-clock.js?v=35.0" defer></script>
+  <script src="./config.js?v=35.0" defer></script>
+  <script src="./cloud-sync.js?v=35.0" defer></script>
+  <script src="./learning-progress.js?v=35.0" defer></script>
+  <script src="./manga-cache.js?v=35.0" defer></script>
+  <script src="./manga-reader.js?v=35.0" defer></script>
+  <script src="./custom-collection.js?v=35.0" defer></script>
+  <script src="./packs.js?v=35.0" defer></script>
+  <script src="./mini-todo.js?v=35.0" defer></script>
+  <script src="./custom-json.js?v=35.0" defer></script>
+  <script src="./grammar-data.js?v=35.0" defer></script>
+  <script src="./grammar.js?v=35.0" defer></script>
+  <script src="./review-scheduler.js?v=35.0" defer></script>
+  <script src="./spaced-review.js?v=35.0" defer></script>
+  <script src="./feed.js?v=35.0" defer></script>
+  <script src="./tower-engine.js?v=35.0" defer></script>
+  <script src="./tower-world.js?v=35.0" defer></script>
+  <script src="./tower.js?v=35.0" defer></script>
+  <script src="./offline-readiness.js?v=35.0" defer></script>
 </head>
 <body>
   <header class="top">
@@ -82,7 +85,7 @@
 
     <section class="global-study shell is-floating is-minimized" id="globalStudyClock" aria-label="Study time tracker">
       <div class="study-clock-card">
-        <div class="study-clock-titlebar"><span aria-hidden="true">✦</span><strong id="studyClockTitle">MY STUDY TIME</strong><span class="study-clock-title-deco" aria-hidden="true">✧ ✧</span><span class="study-clock-mini-time" id="studyClockMiniTime" aria-hidden="true">--:--:--</span><div class="study-clock-window-actions"><button type="button" id="studyClockMinimize" class="study-clock-window-button" aria-label="Minimize study clock" title="Minimize study clock" hidden>−</button></div></div>
+        <div class="study-clock-titlebar"><span aria-hidden="true">✦</span><strong id="studyClockTitle">MY STUDY TIME</strong><span class="study-clock-title-deco" aria-hidden="true">✧ ✧</span><span class="study-clock-mini-time" id="studyClockMiniTime" aria-hidden="true">--:--:--</span><div class="study-clock-window-actions"><button type="button" id="studyClockMinimize" class="study-clock-window-button" aria-label="Minimize study clock" title="Minimize study clock" hidden>−</button><button type="button" id="studyClockClose" class="study-clock-window-button is-close" data-widget-close="globalStudyClock" aria-label="Close study clock" title="Close study clock">×</button></div></div>
         <div class="study-clock-body">
           <div class="study-clock-intro"><div><strong id="studyClockSubtitle">Your own little study session</strong><p id="studyClockDescription">Choose your hours and minutes. Your timer follows you across lessons.</p></div><span class="study-clock-flower" aria-hidden="true">✿</span></div>
           <div class="study-clock-grid">
@@ -96,7 +99,7 @@
     </section>
 
     <aside class="mini-todo is-minimized" id="miniTodo" aria-label="Mini to-do list">
-      <div class="mini-todo-titlebar" id="miniTodoTitlebar"><span aria-hidden="true">✓</span><strong id="miniTodoTitle">MY MINI TO-DO</strong><span class="mini-todo-summary" id="miniTodoSummary">0/0</span><button type="button" id="miniTodoMinimize" class="study-clock-window-button" aria-label="Expand mini to-do" title="Expand mini to-do">+</button></div>
+      <div class="mini-todo-titlebar" id="miniTodoTitlebar"><span aria-hidden="true">✓</span><strong id="miniTodoTitle">MY MINI TO-DO</strong><span class="mini-todo-summary" id="miniTodoSummary">0/0</span><div class="study-clock-window-actions"><button type="button" id="miniTodoMinimize" class="study-clock-window-button" aria-label="Expand mini to-do" title="Expand mini to-do">+</button><button type="button" id="miniTodoClose" class="study-clock-window-button is-close" data-widget-close="miniTodo" aria-label="Close mini to-do" title="Close mini to-do">×</button></div></div>
       <div class="mini-todo-body">
         <form id="miniTodoForm" class="mini-todo-form" autocomplete="off">
           <label class="mini-todo-field"><span id="miniTodoTypeLabel">Task type</span><select id="miniTodoType"><option value="text" id="miniTodoTypeText">Plain text</option><option value="pack" id="miniTodoTypePack">Complete a pack</option></select></label>
@@ -112,6 +115,7 @@
   <main class="shell">
     <section id="setupScreen" aria-label="Choose study material">
       <button type="button" class="feed-launch" id="openFeedButton" aria-haspopup="dialog"><span aria-hidden="true">▶</span><span><strong id="openFeedLabel">Swipe &amp; play</strong><small id="openFeedHelp"></small></span></button>
+      <div class="widget-restore" id="widgetRestore" hidden><button type="button" data-widget-open="globalStudyClock" hidden></button><button type="button" data-widget-open="miniTodo" hidden></button></div>
       <div class="layout">
         <div class="study-content">
           <div class="study-switcher">
@@ -443,7 +447,7 @@
       </div>
     </section>
   </main>
-  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v34.0</span></footer>
+  <footer class="shell ktf-footer"><span>✦ KANA TRAINING FACILITY ✦</span><span id="footerText">Made for curious minds · Works offline</span><span class="footer-guide-links"><button type="button" id="footerGuide">Learning Guide</button><button type="button" id="footerProgress">My Progress</button></span><span class="ktf-footer-version" id="appVersion">v35.0</span></footer>
   <aside id="updateNotice" class="pwa-update-notice" role="status" aria-live="polite" aria-atomic="true" hidden>
     <span class="pwa-update-symbol" aria-hidden="true">✦</span>
     <div class="pwa-update-copy">

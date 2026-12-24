@@ -1,4 +1,15 @@
-# Kana Training Facility v34.0
+# Kana Training Facility v35.0
+
+### Cambios de v35.0
+
+- Nuevo juego «La torre de los kanjis» dentro de «Deslizá y jugá»: combate por turnos sin reloj contra los caracteres elegidos, con jefes, rivales, cofres, descansos y 26 mejoras por partida.
+- 10 calabozos con escenario, regla, guardián y jefe final propios. Se abren en orden y cada uno tiene Normal (día), Difícil (atardecer), Maestro (noche) y Maestro +1 en adelante (eclipse). También hay una torre infinita.
+- Equipo permanente en cuatro rarezas (arma, armadura y amuleto), 12 legendarios con efectos ligados al estudio, herrería con fragmentos y objetivos con premio.
+- Ningún objeto responde ni quita opciones: el daño por acierto tiene un tope según el tipo de enemigo.
+- Trabaja con tandas de hasta 8 caracteres. Lo que se falla vuelve enseguida y un carácter se domina al acertarlo a la primera en 3 peleas.
+- Modo clásico y modo sin muerte. La partida se guarda en cada turno; nivel, objetos y calabozos quedan por cuenta en el dispositivo y no se sincronizan.
+- En celulares se pueden cerrar el reloj de estudio y el mini to-do, y volver a abrirlos desde el inicio. Los botones de ambos ahora son iguales.
+- Recursos y caché PWA actualizados a 35.0.
 
 ### Cambios de v34.0
 

@@ -253,7 +253,9 @@
   }
   const itemText = item => `<small>${say(gearRarity[item.rarity])} · ${say(slotNames[item.slot])} · ${tr('Lv','Nv')} ${World.levelOf(item, profile)}</small><strong>${escapeHtml(itemName(item))} · ${escapeHtml(say(gearInfo[item.base][2]))}</strong><span>${escapeHtml(itemStats(item).join(' · '))}</span>${item.unique ? `<span class="tower-legend">✦ ${escapeHtml(say(gearInfo[item.base][3]))}</span>` : ''}`;
   const itemRow = item => `<button type="button" class="tower-row tower-item gear-${item.rarity}" data-tower-item="${item.id}" aria-pressed="${picked === item.id}">${itemTile(item)}<span><strong>${escapeHtml(itemName(item))}</strong><small>${escapeHtml(say(gearInfo[item.base][2]))}</small></span><span class="tower-row-end"><small>${say(gearRarity[item.rarity])}</small>${isWorn(item) ? '' : itemDelta(item)}</span></button>`;
-  const dropCard = item => `<div class="tower-drop gear-${item.rarity}"><div class="tower-card tower-item gear-${item.rarity}">${itemTile(item)}<span>${itemText(item)}</span></div><button type="button" class="button-secondary" data-tower-wear="${item.id}"${isWorn(item) ? ' disabled' : ''}>${isWorn(item) ? tr('Equipped','Puesto') : `${tr('Equip','Equipar')} ${itemDelta(item)}`}</button></div>`;
+  const opened = new Set();
+  const unopened = item => { const fresh = !opened.has(item.id) && !profile.fast; opened.add(item.id); return fresh ? ' is-new' : ''; };
+  const dropCard = item => `<div class="tower-drop gear-${item.rarity}${unopened(item)}"><div class="tower-card tower-item gear-${item.rarity}">${itemTile(item)}<span>${itemText(item)}</span></div><button type="button" class="button-secondary" data-tower-wear="${item.id}"${isWorn(item) ? ' disabled' : ''}>${isWorn(item) ? tr('Equipped','Puesto') : `${tr('Equip','Equipar')} ${itemDelta(item)}`}</button></div>`;
   const drops = ids => (ids || []).map(id => profile.bag.find(item => item.id === id)).filter(Boolean);
   const readyErrands = () => World.quests(profile).filter(quest => quest.ready).length;
   const readyGoals = () => World.goals(profile, masteredTotal()).reduce((sum, goal) => sum + goal.due, 0) + readyErrands();
@@ -369,13 +371,14 @@
     const count = result.items ? result.errands + result.goals : 1;
     const items = drops((result.items || [result.item]).filter(Boolean).map(item => item.id)).sort((a, b) => b.rarity - a.rarity || World.scoreOf(b, profile) - World.scoreOf(a, profile));
     const kinds = result.items ? [result.goals && `${result.goals} ${result.goals > 1 ? tr('goals','objetivos') : tr('goal','objetivo')}`, result.errands && `${result.errands} ${result.errands > 1 ? tr('errands','encargos') : tr('errand','encargo')}`].filter(Boolean).join(' · ') : '';
-    const list = items.length > 1 ? items.map(item => `<div class="tower-row tower-spoil gear-${item.rarity}">${itemTile(item)}<span>${itemText(item)}</span><span class="tower-row-end">${itemDelta(item)}</span></div>`).join('') : items.map(dropCard).join('');
+    const list = items.length > 1 ? items.map((item, index) => `<div class="tower-row tower-spoil gear-${item.rarity}${unopened(item)}" style="--wait:${(.6 + Math.min(index, 9) * .12 + (item.rarity === 3 ? .5 : 0)).toFixed(2)}s">${itemTile(item)}<span>${itemText(item)}</span><span class="tower-row-end">${itemDelta(item)}</span></div>`).join('') : items.map(dropCard).join('');
     const melted = result.melted ? `<p class="tower-note">${tr(`Your bag is full (${World.BAG}): the ${result.melted} weakest became +${result.scrap} ◈.`,`Tu bolso está lleno (${World.BAG}): ${result.melted > 1 ? `los ${result.melted} objetos más flojos se fundieron` : 'el objeto más flojo se fundió'} por +${result.scrap} ◈.`)}</p>` : '';
     keepPlace(camp);
     const box = document.createElement('dialog');
     box.className = `tower-prize${again ? ' is-still' : ''}`;
     box.setAttribute('aria-labelledby', 'towerPrizeTitle');
     box.innerHTML = win(tr('REWARD.EXE','PREMIO.EXE'), `<h2 id="towerPrizeTitle">${count > 1 ? tr(`${count} rewards!`,`¡${count} premios!`) : tr('Reward!','¡Premio!')}</h2><p><b>+${result.dust} ◈</b>${items.length > 1 ? ` · ${items.length} ${tr('items','objetos')}` : ''}${kinds ? `<br><small>${kinds}</small>` : ''}</p>${items.length ? `<div class="tower-spoils" tabindex="-1">${list}</div>` : ''}${melted}<div class="tower-pair">${items.length > 1 && betterItems() ? `<button type="button" class="button-secondary" data-tower="best">▲ ${tr('Equip the best','Equipar lo mejor')}</button>` : ''}<button type="button" class="button-primary" data-tower="closeprize" autofocus>${tr('Continue','Seguir')}</button></div>`, '賞');
+    box.addEventListener('click', event => { if (!event.target.closest('button')) box.classList.add('is-still'); });
     box.addEventListener('close', () => { if (box.isConnected && view?.sub?.prize) keepPlace(camp); });
     stage.firstElementChild.append(box);
     box.showModal();
@@ -630,6 +633,26 @@
     target.append(node);
     setTimeout(() => node.remove(), 900);
   }
+  function stamp() {
+    const scene = stage.querySelector('.tower-scene');
+    if (!scene) return;
+    const node = document.createElement('span');
+    node.className = 'tower-stamp';
+    node.lang = 'ja';
+    node.setAttribute('aria-hidden', 'true');
+    node.textContent = '合格';
+    scene.append(node);
+    setTimeout(() => node.remove(), 1500);
+  }
+  function petals() {
+    if (calm()) return;
+    const node = document.createElement('span');
+    node.className = 'tower-petals';
+    node.setAttribute('aria-hidden', 'true');
+    node.innerHTML = Array.from({length:18}, (_, index) => `<i style="left:${(index * 37 + 5) % 100}%;--drift:${index % 2 ? '' : '-'}${20 + index * 13 % 50}px;--size:${10 + index * 5 % 8}px;animation-delay:${(index * .17).toFixed(2)}s;animation-duration:${(2.8 + index * 7 % 5 * .35).toFixed(2)}s"></i>`).join('');
+    stage.append(node);
+    setTimeout(() => node.remove(), 8000);
+  }
   function flash(node, name) {
     if (!node) return;
     node.classList.remove(name);
@@ -692,6 +715,7 @@
     const shown = {hp:run.hp, foes:fight.enemies.map(foe => foe.hp), max:fight.enemies.map(foe => foe.max)};
     view.busy = true;
     const conquered = learn(q, correct, fight.touched);
+    if (conquered) stamp();
     const events = engine.act(run, action, correct, q.item.key, Boolean(conquered));
     const message = settle(events, conquered, correct, action);
     $('towerFeedback').innerHTML = feedbackHtml(q, correct);
@@ -716,6 +740,7 @@
     const correct = q.options[index].correct;
     view.busy = true;
     const conquered = learn(q, correct, run.chest.touched || {});
+    if (conquered) stamp();
     const events = engine.answerChest(run, correct);
     const message = settle(events, conquered, correct);
     kit.paintOptions($('towerPanel'), q, index);
@@ -794,7 +819,7 @@
       if (top) {
         dojo.batch = dojo.batch.filter(entry => entry !== key);
         dojo.queue.push(key);
-        if (had < Engine.MASTERED && streak(key) >= Engine.MASTERED) { World.tick(profile, 'master'); message = tr(`★ ${q.item.surface} mastered!`,`★ ¡${q.item.surface} dominado!`); }
+        if (had < Engine.MASTERED && streak(key) >= Engine.MASTERED) { World.tick(profile, 'master'); stamp(); message = tr(`★ ${q.item.surface} mastered!`,`★ ¡${q.item.surface} dominado!`); }
       } else { dojo.step[key]++; dojo.due[key] = dojo.n + [2,4,6][step]; }
     } else {
       dojo.wrong++;
@@ -823,12 +848,13 @@
   const chips = keys => `<ul class="tower-batch">${keys.map(key => items.get(key)).filter(Boolean).map(item => `<li class="is-wide"><span class="${kit.glyphClass(item.surface)}" lang="ja">${escapeHtml(item.surface)}</span><small>${escapeHtml([kit.readingLabel(item), kit.meaningLabel(item)].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>`;
   const lootHtml = () => `${drops(run.loot).map(dropCard).join('')}<p class="tower-note">+${run.dust || 0} ◈ ${tr('fragments','fragmentos')}</p>`;
   function clearScreen() {
-    const place = places[run.dungeon], next = run.tier + 1;
+    const place = places[run.dungeon], next = run.tier + 1, arrived = view?.screen !== 'clear';
     show('clear', `<div class="tower-center">${banner(run.dungeon, run.prize.first ? next : run.tier, place.glyph)}<h2>${tr('Dungeon cleared!','¡Calabozo completado!')}</h2><p>${escapeHtml(placeName(run))} ${'★'.repeat(Math.min(3, next))}</p><p>+${run.prize.dust} ◈ · ${run.stats.right}/${run.stats.right + run.stats.wrong} ${tr('correct','aciertos')}</p>${levelBar(Engine.levelInfo(profile.xp))}${drops(run.loot).map(dropCard).join('')}
       ${run.prize.first ? `<p class="tower-power">${tr(`Unlocked: ${tierName(next)} · ${mood(next)}`,`Desbloqueaste: ${tierName(next)} · ${mood(next)}`)}${run.tier === 0 && World.dungeonIndex(run.dungeon) < World.dungeons.length - 1 ? ` + ${escapeHtml(say([places[World.dungeons[World.dungeonIndex(run.dungeon) + 1].id].en, places[World.dungeons[World.dungeonIndex(run.dungeon) + 1].id].es]))}` : ''}</p>` : ''}
       ${run.prize.first ? `<div class="tower-joined">${beastMark(run.dungeon)}<p><strong>${run.tier ? tr(`${place.boss[1]} grew stronger`,`${place.boss[1]} se hizo más fuerte`) : tr(`${place.boss[1]} wants to join you`,`${place.boss[1]} quiere acompañarte`)}</strong> ${escapeHtml(allyLine(run.dungeon, Math.min(3, next)))}</p>${profile.ally === run.dungeon ? '' : `<button type="button" class="button-secondary" data-tower-ally="${run.dungeon}">${tr('Take it with me','Llevarlo conmigo')}</button>`}</div>` : ''}
       ${run.prize.first && World.dungeons.every(dungeon => World.cleared(profile, dungeon.id) > run.tier) ? `<p class="tower-power">🎉 ${tr(`You cleared all 10 dungeons on ${tierName(run.tier)}!`,`¡Completaste los 10 calabozos en ${tierName(run.tier)}!`)}</p>` : ''}
       <button type="button" class="button-primary" data-tower="camp">${tr('To the map','Al mapa')} →</button>${run.stats.missed.length ? `<button type="button" class="button-secondary" data-tower="review">${tr('Practise what I missed','Repasar lo que fallé')}</button>` : ''}</div>${run.stats.gained.length ? `<h3>★ ${tr('Mastered in this run','Dominados en esta partida')}</h3>${chips(run.stats.gained)}` : ''}${run.stats.missed.length ? `<h3>${tr('They will come back','Van a volver')}</h3>${chips(run.stats.missed.slice(-8).reverse())}` : ''}`);
+    if (arrived) petals();
     beep('level');
   }
   function rewardScreen() {

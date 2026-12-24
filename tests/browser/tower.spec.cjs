@@ -154,6 +154,8 @@ test('all rewards are claimed at once and shown in a window that can be closed',
   await expect(box).toBeVisible();await expect(box.locator('h2')).toHaveText(`${count} rewards!`);await expect(box.locator('.tower-spoil')).toHaveCount(count);
   const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ktf-feed-tower-profile-v1:guest')));
   const saved=await profile();expect(saved.bag).toHaveLength(count);
+  await expect(box.locator('.tower-spoil.is-new')).toHaveCount(count);await box.locator('h2').click();await expect(box).toHaveClass(/is-still/);
+  expect(await box.locator('.tower-spoil .tower-cap').first().evaluate(node=>[getComputedStyle(node,'::before').opacity,getComputedStyle(node,'::after').opacity])).toEqual(['0','0']);
   await page.setViewportSize({width:320,height:568});expect(await box.locator('.tower-spoil').evaluateAll(rows=>rows.every((row,index)=>row.scrollHeight<=row.clientHeight+1&&(!index||row.getBoundingClientRect().top>=rows[index-1].getBoundingClientRect().bottom)))).toBe(true);await expect(box.locator('[data-tower=closeprize]')).toBeInViewport();
   await page.waitForTimeout(400);await box.locator('[data-tower=best]').click();await expect(box).toBeVisible();expect(Object.keys((await profile()).worn).length).toBeGreaterThan(0);
   await box.locator('[data-tower=closeprize]').click();await expect(box).toHaveCount(0);

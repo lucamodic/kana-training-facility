@@ -1,4 +1,10 @@
-# Kana Training Facility v37.1
+# Kana Training Facility v37.2
+
+### Cambios de v37.2
+
+- Torre: los objetos nuevos salen de una cápsula que se abre. Un toque en la ventana de premios muestra todo de una.
+- Sello 合格 al dominar un carácter y pétalos de sakura al completar un calabozo.
+- Las cápsulas y los pétalos respetan la opción del sistema de reducir movimiento. Con «Animaciones rápidas» los objetos aparecen ya abiertos.
 
 ### Cambios de v37.1
 

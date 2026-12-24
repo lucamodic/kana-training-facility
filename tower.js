@@ -256,7 +256,7 @@
   const dropCard = item => `<div class="tower-drop gear-${item.rarity}"><div class="tower-card tower-item gear-${item.rarity}">${itemTile(item)}<span>${itemText(item)}</span></div><button type="button" class="button-secondary" data-tower-wear="${item.id}"${isWorn(item) ? ' disabled' : ''}>${isWorn(item) ? tr('Equipped','Puesto') : `${tr('Equip','Equipar')} ${itemDelta(item)}`}</button></div>`;
   const drops = ids => (ids || []).map(id => profile.bag.find(item => item.id === id)).filter(Boolean);
   const readyErrands = () => World.quests(profile).filter(quest => quest.ready).length;
-  const readyGoals = () => World.goals(profile, masteredTotal()).filter(goal => goal.ready).length + readyErrands();
+  const readyGoals = () => World.goals(profile, masteredTotal()).reduce((sum, goal) => sum + goal.due, 0) + readyErrands();
   const betterItems = () => World.slots.filter(slot => { const worn = profile.bag.find(entry => entry.id === profile.worn[slot]); return profile.bag.some(item => item.slot === slot && !isWorn(item) && World.scoreOf(item, profile) > (worn ? World.scoreOf(worn, profile) : 0)); }).length;
   function exploreTab(fresh, stored) {
     const info = Engine.levelInfo(profile.xp);
@@ -296,7 +296,8 @@
   }
   const errandsHtml = () => win(tr('ERRANDS.EXE','ENCARGOS.EXE'), `<p class="tower-note">${tr('Short goals that never run out. Every 3 you finish bring an item.','Objetivos cortos que nunca se terminan. Cada 3 cumplidos traen un objeto.')} ${tr('Next item','Próximo objeto')}: ${profile.errands % 3}/3</p><div class="tower-goals">${World.quests(profile).map(quest => `<div class="tower-goal${quest.ready ? ' is-ready' : ''}"><strong>${escapeHtml(say(errandText[quest.name]).replace('{n}', quest.goal))}</strong><small>◈ ${quest.dust}</small><span class="tower-xp"><i style="width:${quest.now / quest.goal * 100}%"></i><b>${quest.now}/${quest.goal}</b></span>${quest.ready ? `<button type="button" class="button-primary" data-tower-errand="${quest.name}">${tr('Claim','Reclamar')}</button>` : ''}</div>`).join('')}</div>`, `${profile.errands % 3}/3`);
   const historyHtml = () => profile.history.length ? win(tr('HISTORY.TXT','HISTORIAL.TXT'), `<ul class="tower-history">${profile.history.map(entry => `<li class="${entry.clear ? 'is-clear' : ''}"><span lang="ja" aria-hidden="true">${entry.dungeon && places[entry.dungeon] ? places[entry.dungeon].glyph : '塔'}</span><strong>${escapeHtml(placeName(entry))}</strong><small>${entry.clear ? '★' : floorName(entry.floor)} · ${entry.accuracy}% · ×${entry.combo}</small></li>`).join('')}</ul>`) : '';
-  const goalsTab = () => `${errandsHtml()}${win(tr('BIG GOALS.EXE','OBJETIVOS.EXE'), `<p class="tower-note">${tr('Studying pays: every goal gives fragments and an item.','Estudiar rinde: cada objetivo da fragmentos y un objeto.')}</p><div class="tower-goals">${World.goals(profile, masteredTotal()).map(goal => `<div class="tower-goal${goal.ready ? ' is-ready' : ''}"><strong>${goal.goal ? escapeHtml(say(goalText[goal.name]).replace('{n}', goal.goal)) : `★ ${tr('Completed','Completado')}`}</strong><span class="tower-xp"><i style="width:${goal.goal ? Math.min(100, goal.now / goal.goal * 100) : 100}%"></i><b>${goal.goal ? `${Math.min(goal.now, goal.goal)}/${goal.goal}` : goal.now}</b></span><small>${tr('Step','Etapa')} ${Math.min(goal.steps, goal.step + 1)}/${goal.steps}</small>${goal.ready ? `<button type="button" class="button-primary" data-tower-goal="${goal.name}">${tr('Claim','Reclamar')}</button>` : ''}</div>`).join('')}</div>`)}${historyHtml()}`;
+  const claimAllHtml = count => count > 1 ? win(tr('REWARDS.EXE','PREMIOS.EXE'), `<button type="button" class="button-primary" data-tower="claimall">${tr(`Claim all ${count} rewards`,`Reclamar los ${count} premios`)}</button>`, `賞 ${count}`, 'is-wide') : '';
+  const goalsTab = () => `${claimAllHtml(readyGoals())}${errandsHtml()}${win(tr('BIG GOALS.EXE','OBJETIVOS.EXE'), `<p class="tower-note">${tr('Studying pays: every goal gives fragments and an item.','Estudiar rinde: cada objetivo da fragmentos y un objeto.')}</p><div class="tower-goals">${World.goals(profile, masteredTotal()).map(goal => `<div class="tower-goal${goal.ready ? ' is-ready' : ''}"><strong>${goal.goal ? escapeHtml(say(goalText[goal.name]).replace('{n}', goal.goal)) : `★ ${tr('Completed','Completado')}`}</strong><span class="tower-xp"><i style="width:${goal.goal ? Math.min(100, goal.now / goal.goal * 100) : 100}%"></i><b>${goal.goal ? `${Math.min(goal.now, goal.goal)}/${goal.goal}` : goal.now}</b></span><small>${tr('Step','Etapa')} ${Math.min(goal.steps, goal.step + 1)}/${goal.steps}</small>${goal.ready ? `<button type="button" class="button-primary" data-tower-goal="${goal.name}">${tr('Claim','Reclamar')}</button>` : ''}</div>`).join('')}</div>`)}${historyHtml()}`;
   const filters = {all:['All','Todos'], hard:['Hard','Difíciles'], learning:['Learning','En progreso'], mastered:['Mastered','Dominados']};
   const missRate = key => { const row = memory(key); return row.wrong ? row.wrong / (row.right + row.wrong) : 0; };
   function albumDeck() {
@@ -364,9 +365,23 @@
     view.ready = 0;
   }
   function prizeSheet(result) {
-    show('camp', `<div class="tower-center"><h2>${tr('Reward!','¡Premio!')}</h2><p>+${result.dust} ◈</p>${result.item ? dropCard(result.item) : `<p class="tower-note">${tr('Next item','Próximo objeto')}: ${profile.errands % 3}/3</p>`}<button type="button" class="button-primary" data-tower="camp">${tr('Continue','Seguir')} →</button></div>`, true, tr('REWARD.EXE','PREMIO.EXE'));
+    const again = view.sub?.prize === result, place = stage.querySelector('.tower-spoils')?.scrollTop || 0;
+    const count = result.items ? result.errands + result.goals : 1;
+    const items = drops((result.items || [result.item]).filter(Boolean).map(item => item.id)).sort((a, b) => b.rarity - a.rarity || World.scoreOf(b, profile) - World.scoreOf(a, profile));
+    const kinds = result.items ? [result.goals && `${result.goals} ${result.goals > 1 ? tr('goals','objetivos') : tr('goal','objetivo')}`, result.errands && `${result.errands} ${result.errands > 1 ? tr('errands','encargos') : tr('errand','encargo')}`].filter(Boolean).join(' · ') : '';
+    const list = items.length > 1 ? items.map(item => `<div class="tower-row tower-spoil gear-${item.rarity}">${itemTile(item)}<span>${itemText(item)}</span><span class="tower-row-end">${itemDelta(item)}</span></div>`).join('') : items.map(dropCard).join('');
+    const melted = result.melted ? `<p class="tower-note">${tr(`Your bag is full (${World.BAG}): the ${result.melted} weakest became +${result.scrap} ◈.`,`Tu bolso está lleno (${World.BAG}): ${result.melted > 1 ? `los ${result.melted} objetos más flojos se fundieron` : 'el objeto más flojo se fundió'} por +${result.scrap} ◈.`)}</p>` : '';
+    keepPlace(camp);
+    const box = document.createElement('dialog');
+    box.className = `tower-prize${again ? ' is-still' : ''}`;
+    box.setAttribute('aria-labelledby', 'towerPrizeTitle');
+    box.innerHTML = win(tr('REWARD.EXE','PREMIO.EXE'), `<h2 id="towerPrizeTitle">${count > 1 ? tr(`${count} rewards!`,`¡${count} premios!`) : tr('Reward!','¡Premio!')}</h2><p><b>+${result.dust} ◈</b>${items.length > 1 ? ` · ${items.length} ${tr('items','objetos')}` : ''}${kinds ? `<br><small>${kinds}</small>` : ''}</p>${items.length ? `<div class="tower-spoils" tabindex="-1">${list}</div>` : ''}${melted}<div class="tower-pair">${items.length > 1 && betterItems() ? `<button type="button" class="button-secondary" data-tower="best">▲ ${tr('Equip the best','Equipar lo mejor')}</button>` : ''}<button type="button" class="button-primary" data-tower="closeprize" autofocus>${tr('Continue','Seguir')}</button></div>`, '賞');
+    box.addEventListener('close', () => { if (box.isConnected && view?.sub?.prize) keepPlace(camp); });
+    stage.firstElementChild.append(box);
+    box.showModal();
+    if (again) box.querySelector('.tower-spoils').scrollTop = place;
     view.sub = {prize:result};
-    view.ready = 0;
+    view.ready = again ? 0 : performance.now() + 350;
   }
   function begin(deck) {
     kit.setDeck(deck);
@@ -910,6 +925,8 @@
     if (name === 'learn') { openDojo(null, true); return; }
     if (name === 'met') { dojo.news++; kit.stat(view.meets).seen++; kit.saveMemory(); window.KTFStudyClock?.onGuided({id:'feed:' + view.meets, kana:items.get(view.meets).surface}, 'review'); nextDojo(); return; }
     if (name === 'more') { shown += 120; keepPlace(camp); return; }
+    if (name === 'closeprize') { stage.querySelector('.tower-prize').close(); return; }
+    if (name === 'claimall') { const result = World.claimAll(profile, masteredTotal()); if (result) { gear = World.gearOf(profile); saveProfile(); beep('level'); prizeSheet(result); } return; }
     if (name === 'best') { changeGear(() => World.equipBest(profile)); return; }
     if (name === 'export') { exportBackup(); return; }
     if (name === 'import') { importBackup(); return; }

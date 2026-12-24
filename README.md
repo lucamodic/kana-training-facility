@@ -1,4 +1,10 @@
-# Kana Training Facility v37.0
+# Kana Training Facility v37.1
+
+### Cambios de v37.1
+
+- Torre: botón para reclamar todos los premios juntos, con una ventana que muestra los fragmentos y objetos recibidos.
+- Los premios sueltos usan la misma ventana y al cerrarla se vuelve al mismo lugar de la lista.
+- El número de la pestaña Premios cuenta todas las etapas listas.
 
 ### Cambios de v37.0
 

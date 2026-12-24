@@ -186,7 +186,7 @@
   const progressOf = (profile, mastered) => ({mastered, right:profile.right, bosses:profile.bosses, combo:profile.combo, clears:totalClears(profile), best:Math.max(profile.best, profile.bestEndless)});
   function goals(profile, mastered) {
     const now = progressOf(profile, mastered);
-    return Object.entries(milestones).map(([name, steps]) => { const step = profile.claimed[name] || 0; return {name, step, steps:steps.length, goal:steps[step] ?? null, now:now[name], ready:step < steps.length && now[name] >= steps[step]}; });
+    return Object.entries(milestones).map(([name, steps]) => { const step = profile.claimed[name] || 0; return {name, step, steps:steps.length, goal:steps[step] ?? null, now:now[name], ready:step < steps.length && now[name] >= steps[step], due:steps.filter((goal, index) => index >= step && now[name] >= goal).length}; });
   }
   function claim(profile, name, mastered, random = Math.random) {
     const goal = goals(profile, mastered).find(entry => entry.name === name);
@@ -195,6 +195,20 @@
     const dust = 6 + goal.step * 6;
     profile.dust += dust;
     return {dust, item:loot(profile, 'chest', {level:profile.depth, random, sure:true, minimum:[0,1,1,2,2,3][goal.step]})};
+  }
+  function claimAll(profile, mastered, random = Math.random) {
+    const total = {dust:0, items:[], errands:0, goals:0, melted:0, scrap:0}, had = profile.bag.length, dust = profile.dust;
+    for (;;) {
+      const quest = quests(profile, random).find(entry => entry.ready), goal = quest ? null : goals(profile, mastered).find(entry => entry.ready);
+      const prize = quest ? finish(profile, quest.name, random) : goal ? claim(profile, goal.name, mastered, random) : null;
+      if (!prize) break;
+      total[quest ? 'errands' : 'goals']++;
+      total.dust += prize.dust;
+      if (prize.item) total.items.push(prize.item);
+    }
+    total.melted = had + total.items.length - profile.bag.length;
+    total.scrap = profile.dust - dust - total.dust;
+    return total.errands + total.goals ? total : null;
   }
   function clearDungeon(profile, id, tier, {luck = 0, random = Math.random} = {}) {
     const level = challenge(dungeonIndex(id), tier);
@@ -206,5 +220,5 @@
     if (first) items.push(loot(profile, 'chest', {level:level + 1, luck, random, sure:true, minimum:1}));
     return {first, dust, items};
   }
-  root.KTFTowerWorld = {BAG, PLUS_MAX, slots, dungeons, bases, uniques, treasures, affixes, milestones, profileOf, dungeonIndex, challenge, scaleOf, cleared, isOpen, totalClears, levelOf, statsOf, scoreOf, wornItems, gearOf, powerOf, advised, loot, wear, melt, dustOf, forge, forgeCost, goals, claim, clearDungeon, allies, allyRank, allyStats, errands, tick, quests, finish, ranks, rankOf, record, revenge, equipBest};
+  root.KTFTowerWorld = {BAG, PLUS_MAX, slots, dungeons, bases, uniques, treasures, affixes, milestones, profileOf, dungeonIndex, challenge, scaleOf, cleared, isOpen, totalClears, levelOf, statsOf, scoreOf, wornItems, gearOf, powerOf, advised, loot, wear, melt, dustOf, forge, forgeCost, goals, claim, claimAll, clearDungeon, allies, allyRank, allyStats, errands, tick, quests, finish, ranks, rankOf, record, revenge, equipBest};
 })(typeof window === 'undefined' ? globalThis : window);

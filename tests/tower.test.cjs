@@ -125,6 +125,18 @@ test('equipment has rarities, a guaranteed legendary, a bounded bag and working 
   for(const id of [...Object.values(World.bases).flat(),...Object.keys(World.uniques)])assert.match(ui,new RegExp(`[ {]${id}:\\['`));
   for(const dungeon of World.dungeons)assert.ok(ui.includes(`    ${dungeon.id}:{glyph:`));
 });
+test('claiming everything gives the same as one by one and never loses what does not fit',()=>{
+  const random=seeded(8);const profile=World.profileOf({right:1600,bosses:9,combo:30});
+  for(const quest of World.quests(profile,random))World.tick(profile,quest.name,quest.goal);
+  const due=World.goals(profile,40).reduce((sum,goal)=>sum+goal.due,0);assert.ok(due>5);
+  const all=World.claimAll(profile,40,random);
+  assert.equal(all.goals,due);assert.equal(all.errands,3);assert.equal(all.items.length,due+1);assert.equal(all.melted,0);
+  assert.equal(profile.dust,all.dust);assert.equal(profile.bag.length,all.items.length);
+  assert.equal(World.claimAll(profile,40,random),null);assert.ok(World.goals(profile,40).every(goal=>!goal.due));
+  const full=World.profileOf({right:1600,bosses:9});while(full.bag.length<World.BAG)World.loot(full,'fight',{level:1,random,sure:true});
+  const rest=World.claimAll(full,0,random);
+  assert.equal(full.bag.length,World.BAG);assert.equal(rest.melted,rest.items.length);assert.ok(rest.scrap>0);assert.equal(full.dust,rest.dust+rest.scrap);
+});
 test('every dungeon has its own final boss power and can be cleared',()=>{
   assert.equal(World.dungeons.length,10);
   assert.equal(new Set(World.dungeons.map(dungeon=>dungeon.power)).size,10);

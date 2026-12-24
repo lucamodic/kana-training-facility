@@ -1,6 +1,6 @@
-const CACHE_NAME = 'kana-training-facility-offline-v37-0-windows';
+const CACHE_NAME = 'kana-training-facility-offline-v37-1-claim-all';
 const SHELL = [
-  './', './index.html', './romaji.js?v=37.0', './meaning.js?v=37.0', './study-ui.js?v=37.0', './styles.css?v=37.0', './app.js?v=37.0', './study-clock.js?v=37.0', './config.js?v=37.0', './cloud-sync.js?v=37.0', './learning-progress.js?v=37.0', './manga-cache.js?v=37.0', './manga-reader.js?v=37.0', './custom-collection.js?v=37.0', './packs.js?v=37.0', './mini-todo.js?v=37.0', './custom-json.js?v=37.0', './grammar-data.js?v=37.0', './grammar.js?v=37.0', './review-scheduler.js?v=37.0', './spaced-review.js?v=37.0', './feed.js?v=37.0', './tower-engine.js?v=37.0', './tower-world.js?v=37.0', './tower-kana.js?v=37.0', './tower.js?v=37.0', './offline-readiness.js?v=37.0', './manifest.webmanifest',
+  './', './index.html', './romaji.js?v=37.1', './meaning.js?v=37.1', './study-ui.js?v=37.1', './styles.css?v=37.1', './app.js?v=37.1', './study-clock.js?v=37.1', './config.js?v=37.1', './cloud-sync.js?v=37.1', './learning-progress.js?v=37.1', './manga-cache.js?v=37.1', './manga-reader.js?v=37.1', './custom-collection.js?v=37.1', './packs.js?v=37.1', './mini-todo.js?v=37.1', './custom-json.js?v=37.1', './grammar-data.js?v=37.1', './grammar.js?v=37.1', './review-scheduler.js?v=37.1', './spaced-review.js?v=37.1', './feed.js?v=37.1', './tower-engine.js?v=37.1', './tower-world.js?v=37.1', './tower-kana.js?v=37.1', './tower.js?v=37.1', './offline-readiness.js?v=37.1', './manifest.webmanifest',
   './favicon.svg', './favicon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];

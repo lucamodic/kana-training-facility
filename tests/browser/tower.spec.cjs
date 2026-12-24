@@ -145,3 +145,21 @@ test('every theme has a readable dark look that stays inside the tower',async({p
   await page.reload();await page.locator('#openFeedButton').click();await page.locator('#towerStart').click();
   await expect(page.locator('#feedDialog')).toHaveAttribute('data-shade','dark');
 });
+test('all rewards are claimed at once and shown in a window that can be closed',async({page})=>{
+  await page.goto('/');await page.locator('#languageSelect').selectOption('en');
+  await page.evaluate(()=>KTFFeed.kit.writeStore('tower-profile',KTFTowerWorld.profileOf({right:1600,bosses:9,combo:30})));
+  await page.locator('#openFeedButton').click();await page.locator('#towerStart').click();await page.locator('[data-tower-tab=goals]').click();
+  const count=Number(await page.locator('[data-tower-tab=goals] sup').textContent());expect(count).toBeGreaterThan(5);
+  await page.locator('[data-tower=claimall]').click();const box=page.locator('.tower-prize');
+  await expect(box).toBeVisible();await expect(box.locator('h2')).toHaveText(`${count} rewards!`);await expect(box.locator('.tower-spoil')).toHaveCount(count);
+  const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ktf-feed-tower-profile-v1:guest')));
+  const saved=await profile();expect(saved.bag).toHaveLength(count);
+  await page.setViewportSize({width:320,height:568});expect(await box.locator('.tower-spoil').evaluateAll(rows=>rows.every((row,index)=>row.scrollHeight<=row.clientHeight+1&&(!index||row.getBoundingClientRect().top>=rows[index-1].getBoundingClientRect().bottom)))).toBe(true);await expect(box.locator('[data-tower=closeprize]')).toBeInViewport();
+  await page.waitForTimeout(400);await box.locator('[data-tower=best]').click();await expect(box).toBeVisible();expect(Object.keys((await profile()).worn).length).toBeGreaterThan(0);
+  await box.locator('[data-tower=closeprize]').click();await expect(box).toHaveCount(0);
+  await expect(page.locator('.tower-goals').first()).toBeVisible();await expect(page.locator('[data-tower=claimall]')).toHaveCount(0);
+  await page.evaluate(()=>{const next=KTFTowerWorld.profileOf(JSON.parse(localStorage.getItem('ktf-feed-tower-profile-v1:guest')));next.bosses=400;KTFFeed.kit.writeStore('tower-profile',next);});
+  await page.reload();await page.locator('#openFeedButton').click();await page.locator('#towerStart').click();await page.locator('[data-tower-tab=goals]').click();
+  await page.locator('[data-tower=claimall]').click();await expect(box).toBeVisible();await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(0);await expect(page.locator('.tower-tabs')).toBeVisible();
+});

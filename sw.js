@@ -1,6 +1,6 @@
-const CACHE_NAME = 'kana-training-facility-offline-v36-0-companions';
+const CACHE_NAME = 'kana-training-facility-offline-v37-0-windows';
 const SHELL = [
-  './', './index.html', './romaji.js?v=36.0', './meaning.js?v=36.0', './study-ui.js?v=36.0', './styles.css?v=36.0', './app.js?v=36.0', './study-clock.js?v=36.0', './config.js?v=36.0', './cloud-sync.js?v=36.0', './learning-progress.js?v=36.0', './manga-cache.js?v=36.0', './manga-reader.js?v=36.0', './custom-collection.js?v=36.0', './packs.js?v=36.0', './mini-todo.js?v=36.0', './custom-json.js?v=36.0', './grammar-data.js?v=36.0', './grammar.js?v=36.0', './review-scheduler.js?v=36.0', './spaced-review.js?v=36.0', './feed.js?v=36.0', './tower-engine.js?v=36.0', './tower-world.js?v=36.0', './tower-kana.js?v=36.0', './tower.js?v=36.0', './offline-readiness.js?v=36.0', './manifest.webmanifest',
+  './', './index.html', './romaji.js?v=37.0', './meaning.js?v=37.0', './study-ui.js?v=37.0', './styles.css?v=37.0', './app.js?v=37.0', './study-clock.js?v=37.0', './config.js?v=37.0', './cloud-sync.js?v=37.0', './learning-progress.js?v=37.0', './manga-cache.js?v=37.0', './manga-reader.js?v=37.0', './custom-collection.js?v=37.0', './packs.js?v=37.0', './mini-todo.js?v=37.0', './custom-json.js?v=37.0', './grammar-data.js?v=37.0', './grammar.js?v=37.0', './review-scheduler.js?v=37.0', './spaced-review.js?v=37.0', './feed.js?v=37.0', './tower-engine.js?v=37.0', './tower-world.js?v=37.0', './tower-kana.js?v=37.0', './tower.js?v=37.0', './offline-readiness.js?v=37.0', './manifest.webmanifest',
   './favicon.svg', './favicon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];

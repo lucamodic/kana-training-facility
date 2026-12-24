@@ -327,6 +327,7 @@
   function showSetup() {
     stopPlay();
     for (const id of ['feedPlay','rainPlay','towerPlay','feedHud']) $(id).hidden = true;
+    delete $('feedDialog').dataset.mode;
     $('feedSetup').hidden = false;
     renderSetup();
   }
@@ -339,6 +340,7 @@
       items:new Map(deck.map(item => [item.key, item])), fresh:fresh.map(item => item.key), old:old.map(item => item.key),
       pool:[...old, ...fresh], target:null, retry:0, score:0, lives:3, time:performance.now(), over:false};
     window.KTFStudyClock?.onQuizStart({source:'review', kind:'review', mode});
+    $('feedDialog').dataset.mode = mode;
     $('feedSetup').hidden = true;
     $('feedHud').hidden = false;
     $('feedPlay').hidden = mode !== 'feed';
@@ -373,7 +375,7 @@
   dialog.id = 'feedDialog';
   dialog.className = 'feed-dialog';
   dialog.setAttribute('aria-labelledby', 'feedTitle');
-  dialog.innerHTML = `<div class="feed-shell"><header class="feed-bar"><span class="feed-brand" aria-hidden="true">あ✦</span><span id="feedHud" class="feed-hud" hidden></span><button type="button" class="mini-button" id="feedExit">✕</button></header><section id="feedSetup" class="feed-setup"><h2 id="feedTitle"></h2><p id="feedIntro" class="subtle"></p><div id="feedSources" class="feed-sources"></div><p id="feedDuplicates" class="feed-duplicates" role="status" hidden></p><p id="feedTotal" class="feed-total" role="status"></p><button type="button" class="button-primary" id="towerStart" data-feed-start="tower"></button><p id="towerHelp" class="subtle"></p><button type="button" class="button-secondary" id="feedStart" data-feed-start="feed"></button><button type="button" class="button-secondary" id="rainStart" data-feed-start="rain"></button><p id="rainHelp" class="subtle"></p></section><section id="towerPlay" class="tower" hidden></section><section id="feedPlay" class="feed-play" hidden><div id="feedScroll" class="feed-scroll" tabindex="0"></div><div class="feed-nav"><button type="button" class="mini-button" id="feedPrev">↑</button><button type="button" class="mini-button" id="feedNext">↓</button></div></section><section id="rainPlay" class="rain-play" hidden><div id="rainGame" class="rain-game"><p id="rainAsk" class="feed-ask"></p><div id="rainSky" class="rain-sky"><div id="rainDrop" class="rain-drop"></div></div><p id="rainFeedback" class="rain-feedback" role="status"></p><div id="rainOptions" class="feed-options"></div></div><div id="rainResult" class="rain-result" hidden></div></section></div>`;
+  dialog.innerHTML = `<div class="feed-shell"><header class="feed-bar"><span class="feed-brand" aria-hidden="true">あ✦</span><span id="feedHud" class="feed-hud" hidden></span><button type="button" class="mini-button" id="towerShade" hidden></button><button type="button" class="mini-button" id="feedExit">✕</button></header><section id="feedSetup" class="feed-setup"><h2 id="feedTitle"></h2><p id="feedIntro" class="subtle"></p><div id="feedSources" class="feed-sources"></div><p id="feedDuplicates" class="feed-duplicates" role="status" hidden></p><p id="feedTotal" class="feed-total" role="status"></p><button type="button" class="button-primary" id="towerStart" data-feed-start="tower"></button><p id="towerHelp" class="subtle"></p><button type="button" class="button-secondary" id="feedStart" data-feed-start="feed"></button><button type="button" class="button-secondary" id="rainStart" data-feed-start="rain"></button><p id="rainHelp" class="subtle"></p></section><section id="towerPlay" class="tower" hidden></section><section id="feedPlay" class="feed-play" hidden><div id="feedScroll" class="feed-scroll" tabindex="0"></div><div class="feed-nav"><button type="button" class="mini-button" id="feedPrev">↑</button><button type="button" class="mini-button" id="feedNext">↓</button></div></section><section id="rainPlay" class="rain-play" hidden><div id="rainGame" class="rain-game"><p id="rainAsk" class="feed-ask"></p><div id="rainSky" class="rain-sky"><div id="rainDrop" class="rain-drop"></div></div><p id="rainFeedback" class="rain-feedback" role="status"></p><div id="rainOptions" class="feed-options"></div></div><div id="rainResult" class="rain-result" hidden></div></section></div>`;
   document.body.append(dialog);
   $('feedSources').addEventListener('change', event => {
     if (event.target.checked) chosen.add(event.target.value); else chosen.delete(event.target.value);

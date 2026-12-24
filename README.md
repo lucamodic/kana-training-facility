@@ -1,4 +1,13 @@
-# Kana Training Facility v36.0
+# Kana Training Facility v37.0
+
+### Cambios de v37.0
+
+- Torre rediseñada con la estética de la página: ventanas `.EXE`, fondo de puntitos, encabezado como el del sitio y objetos en cápsulas con el color de su rareza.
+- Navegación en una barra de tareas inferior. En horizontal y en pantallas anchas pasa a pestañas de carpeta.
+- Equipo: lista con cursor y ventana del objeto elegido alineada con las demás. Queda a la vista mientras se recorre el bolso, con la comparación contra lo que se lleva puesto.
+- Combate: las tres acciones son una lista de botones anchos.
+- Modo oscuro solo para la torre, con una versión propia para cada uno de los 10 temas. Medianoche también tiene su versión clara. Se recuerda en el dispositivo y no cambia el resto de la página.
+- Partidas, objetos y progreso de v36 siguen funcionando. Recursos y caché PWA actualizados a 37.0.
 
 ### Cambios de v36.0
 

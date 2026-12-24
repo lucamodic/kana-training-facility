@@ -29,13 +29,14 @@
   };
   const errandDust = [4,7,10];
   const ranks = [[0,'十級'],[3,'九級'],[8,'八級'],[15,'七級'],[25,'六級'],[40,'五級'],[60,'四級'],[85,'三級'],[115,'二級'],[150,'一級'],[200,'初段'],[260,'二段'],[330,'三段'],[420,'四段'],[520,'五段'],[650,'名人']];
-  const blank = () => ({ally:null, tally:{}, quests:[], falls:{}, errands:0, history:[], fast:false, voice:false, xp:0, best:0, bestEndless:0, climbs:0, bosses:0, right:0, combo:0, endless:false, sound:false, dust:0, bag:[], worn:{}, clears:{}, claimed:{}, found:[], pity:0, depth:1, nextItem:1});
+  const blank = () => ({ally:null, tally:{}, quests:[], falls:{}, errands:0, history:[], fast:false, voice:false, shade:null, xp:0, best:0, bestEndless:0, climbs:0, bosses:0, right:0, combo:0, endless:false, sound:false, dust:0, bag:[], worn:{}, clears:{}, claimed:{}, found:[], pity:0, depth:1, nextItem:1});
   const profileOf = stored => {
     const profile = {...blank(), ...(stored && typeof stored === 'object' ? stored : {})};
     for (const key of ['worn','clears','claimed','tally','falls']) if (!profile[key] || typeof profile[key] !== 'object') profile[key] = {};
     for (const key of ['bag','found','quests','history']) if (!Array.isArray(profile[key])) profile[key] = [];
     profile.bag = profile.bag.filter(item => item && slots.includes(item.slot) && rarityPower[item.rarity]);
     for (const slot of slots) if (profile.worn[slot] && !profile.bag.some(item => item.id === profile.worn[slot])) delete profile.worn[slot];
+    if (!['light','dark'].includes(profile.shade)) profile.shade = null;
     if (!allies[profile.ally] || !profile.clears[profile.ally]) profile.ally = null;
     profile.quests = profile.quests.filter(quest => quest && errands[quest.name]?.includes(quest.goal)).slice(0, 3);
     return profile;

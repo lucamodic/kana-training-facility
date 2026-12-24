@@ -49,7 +49,8 @@ test('equipment, rewards and dungeon progress are kept and can be used',async({p
   await page.locator('[data-tower-tab=gear]').click();await expect(page.locator('.tower-item.gear-3')).toBeVisible();
   await page.locator('[data-tower-item]').click();await page.locator('[data-tower-wear]').click();await page.locator('[data-tower-forge]').click();
   await expect(page.locator('[data-tower-wear]')).toHaveText('Take off');await expect(page.locator('.tower-sheet strong')).toContainText('+1');
-  await page.locator('#feedExit').click();await expect(page.locator('.tower-tabs')).toBeVisible();
+  const edges=await page.evaluate(()=>[...document.querySelectorAll('.tower-tab>.tower-win')].map(node=>{const box=node.getBoundingClientRect();return Math.round(box.left)+':'+Math.round(box.right);}));expect(new Set(edges).size).toBe(1);
+  await expect(page.locator('.tower-tabs')).toBeVisible();
   await page.locator('[data-tower-tab=goals]').click();await page.locator('[data-tower-goal=right]').click();await expect(page.locator('.tower-drop')).toBeVisible();
   await page.reload();await page.locator('#openFeedButton').click();await page.locator('#towerStart').click();
   const kept=await page.evaluate(()=>JSON.parse(localStorage.getItem('ktf-feed-tower-profile-v1:guest')));
@@ -124,4 +125,23 @@ test('new material is taught with a card first and then practised a few at a tim
   }
   expect(met.size).toBeGreaterThanOrEqual(5);expect(await page.evaluate(()=>KTFFeed.kit.memory()[document.querySelector('.is-dummy .tower-glyph')?.textContent]?.seen??1)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
+});
+test('every theme has a readable dark look that stays inside the tower',async({page})=>{
+  await page.goto('/');await page.locator('#languageSelect').selectOption('en');
+  const outside=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);
+  await page.locator('#openFeedButton').click();await expect(page.locator('#towerShade')).toBeHidden();
+  await page.locator('#towerStart').click();await expect(page.locator('#feedDialog')).toHaveAttribute('data-shade','light');
+  await page.locator('#towerShade').click();await expect(page.locator('#feedDialog')).toHaveAttribute('data-shade','dark');
+  const themes=await page.evaluate(()=>{
+    const root=document.documentElement,before=root.dataset.theme,node=document.getElementById('feedDialog');
+    const light=value=>{const parts=value.match(/[0-9a-f]{2}/gi).map(part=>parseInt(part,16)/255).map(part=>part<=.03928?part/12.92:((part+.055)/1.055)**2.4);return .2126*parts[0]+.7152*parts[1]+.0722*parts[2];};
+    const list=[...document.querySelectorAll('[data-palette]')].map(button=>{root.dataset.theme=button.dataset.palette;const css=getComputedStyle(node),get=name=>light(css.getPropertyValue(name).trim());return {name:button.dataset.palette,paper:get('--paper'),text:(get('--ink')+.05)/(get('--paper')+.05),soft:(get('--muted')+.05)/(get('--paper')+.05),button:1.05/(get('--retro-deep')+.05)};});
+    root.dataset.theme=before;return list;
+  });
+  expect(themes).toHaveLength(10);
+  for(const theme of themes){expect(theme.paper,theme.name).toBeLessThan(.06);expect(theme.text,theme.name).toBeGreaterThan(7);expect(theme.soft,theme.name).toBeGreaterThan(4.5);expect(theme.button,theme.name).toBeGreaterThan(4.5);}
+  await page.locator('#feedExit').click();expect(await page.locator('#feedDialog').getAttribute('data-shade')).toBeNull();
+  expect(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(outside);
+  await page.reload();await page.locator('#openFeedButton').click();await page.locator('#towerStart').click();
+  await expect(page.locator('#feedDialog')).toHaveAttribute('data-shade','dark');
 });

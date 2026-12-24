@@ -10,8 +10,8 @@
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const language = () => bridge.getLanguage() === 'es' ? 'es' : 'en';
   const copy = {
-    en:{launcher:'Packs',close:'Close packs',eyebrow:'YOUR STUDY PACKS',title:'Saved selections',help:'Save any mix of selected characters and custom items.',name:'Pack name',placeholder:'e.g. Week 1',create:'Create pack',empty:'No packs yet. Select at least one item and create your first pack.',selected:'{count} selected',load:'Load',update:'Update',remove:'Delete',confirm:'Delete “{name}”?',created:'Pack created.',updated:'Pack updated with your current selection.',loaded:'Pack loaded.',deleted:'Pack deleted.',needsName:'Give the pack a name.',needsItems:'Select at least one character or custom item.',details:'{h} hiragana · {k} katakana · {j} kanji · {c} custom',missing:'Some custom items no longer exist and were omitted.'},
-    es:{launcher:'Packs',close:'Cerrar packs',eyebrow:'TUS PACKS DE ESTUDIO',title:'Selecciones guardadas',help:'Guardá cualquier combinación de caracteres y elementos personalizados.',name:'Nombre del pack',placeholder:'Ej.: Semana 1',create:'Crear pack',empty:'Todavía no hay packs. Seleccioná al menos un elemento y creá el primero.',selected:'{count} seleccionados',load:'Cargar',update:'Actualizar',remove:'Borrar',confirm:'¿Borrar “{name}”?',created:'Pack creado.',updated:'Pack actualizado con tu selección actual.',loaded:'Pack cargado.',deleted:'Pack borrado.',needsName:'Poné un nombre para el pack.',needsItems:'Seleccioná al menos un carácter o elemento personalizado.',details:'{h} hiragana · {k} katakana · {j} kanji · {c} custom',missing:'Algunos elementos personalizados ya no existen y se omitieron.'}
+    en:{launcher:'Packs',close:'Close packs',eyebrow:'YOUR STUDY PACKS',title:'Saved selections',help:'Save any mix of selected characters and custom items.',name:'Pack name',placeholder:'e.g. Week 1',create:'Create pack',empty:'No packs yet. Select at least one item and create your first pack.',selected:'{count} selected',load:'Load',update:'Update',remove:'Delete',confirm:'Delete “{name}”?',created:'Pack created.',updated:'Pack updated with your current selection.',loaded:'Pack loaded.',play:'▶ Play',duplicates:'{count} repeated: {list}. Only the Custom version stays selected.',deleted:'Pack deleted.',needsName:'Give the pack a name.',needsItems:'Select at least one character or custom item.',details:'{h} hiragana · {k} katakana · {j} kanji · {c} custom',missing:'Some custom items no longer exist and were omitted.'},
+    es:{launcher:'Packs',close:'Cerrar packs',eyebrow:'TUS PACKS DE ESTUDIO',title:'Selecciones guardadas',help:'Guardá cualquier combinación de caracteres y elementos personalizados.',name:'Nombre del pack',placeholder:'Ej.: Semana 1',create:'Crear pack',empty:'Todavía no hay packs. Seleccioná al menos un elemento y creá el primero.',selected:'{count} seleccionados',load:'Cargar',update:'Actualizar',remove:'Borrar',confirm:'¿Borrar “{name}”?',created:'Pack creado.',updated:'Pack actualizado con tu selección actual.',loaded:'Pack cargado.',play:'▶ Jugar',duplicates:'{count} repetidos: {list}. Queda seleccionada solo la versión de Custom.',deleted:'Pack borrado.',needsName:'Poné un nombre para el pack.',needsItems:'Seleccioná al menos un carácter o elemento personalizado.',details:'{h} hiragana · {k} katakana · {j} kanji · {c} custom',missing:'Algunos elementos personalizados ya no existen y se omitieron.'}
   };
   const t = (key, values={}) => Object.entries(values).reduce((text,[name,value]) => text.replaceAll(`{${name}}`,String(value)), copy[language()][key] || key);
   const owner = () => cloud?.getStatus?.().owner || 'guest';
@@ -67,6 +67,20 @@
     return {hiragana:[...main.hiragana],katakana:[...main.katakana],kanji:[...main.kanji],custom:custom.getSelection()};
   }
   const count = value => scripts.reduce((total,script)=>total+(value[script]?.length||0),0)+(value.custom?.length||0);
+  const surfaceKey = value => String(value || '').normalize('NFKC').trim();
+  function withoutDuplicates(value) {
+    const ids=new Set(value.custom||[]);
+    const surfaces=new Set(custom.getItems().filter(item=>ids.has(item.id)).map(item=>surfaceKey(item.surface)));
+    const removed=[]; const result={...value};
+    for(const script of scripts)result[script]=(value[script]||[]).filter(kana=>{if(!surfaces.has(surfaceKey(kana)))return true;removed.push(kana);return false;});
+    return {value:result,removed};
+  }
+  function uniqueSelection() {
+    const result=withoutDuplicates(selection());
+    if(result.removed.length)bridge.applyCharacterSelection(result.value);
+    return result;
+  }
+  const withDuplicates = (message,removed) => removed.length ? `${message} ${t('duplicates',{count:removed.length,list:removed.slice(0,12).join(' ')+(removed.length>12?'…':'')})}` : message;
   function notify(message, error=false) {
     const node=$('packNotice'); node.textContent=message; node.hidden=false; node.classList.toggle('is-error',error);
     clearTimeout(notify.timeout); notify.timeout=setTimeout(()=>{node.hidden=true;},4500);
@@ -81,23 +95,25 @@
     $('packSelectionCount').textContent=t('selected',{count:count(selection())});
     $('packList').innerHTML = packs.length ? packs.map(pack => {
       const value=pack.selection||{}; const details=t('details',{h:value.hiragana?.length||0,k:value.katakana?.length||0,j:value.kanji?.length||0,c:value.custom?.length||0});
-      return `<article class="pack-card${pack.id===activeId?' is-active':''}" data-pack-id="${escapeHtml(pack.id)}"><button type="button" class="pack-load" data-pack-action="load" aria-label="${escapeHtml(`${t('load')}: ${pack.name}`)}"><strong>${escapeHtml(pack.name)}</strong><span>${escapeHtml(details)}</span></button><div class="pack-actions"><button type="button" class="mini-button" data-pack-action="update">${escapeHtml(t('update'))}</button><button type="button" class="mini-button pack-delete" data-pack-action="delete">${escapeHtml(t('remove'))}</button></div></article>`;
+      return `<article class="pack-card${pack.id===activeId?' is-active':''}" data-pack-id="${escapeHtml(pack.id)}"><button type="button" class="pack-load" data-pack-action="load" aria-label="${escapeHtml(`${t('load')}: ${pack.name}`)}"><strong>${escapeHtml(pack.name)}</strong><span>${escapeHtml(details)}</span></button><div class="pack-actions"><button type="button" class="mini-button" data-pack-action="play">${escapeHtml(t('play'))}</button><button type="button" class="mini-button" data-pack-action="update">${escapeHtml(t('update'))}</button><button type="button" class="mini-button pack-delete" data-pack-action="delete">${escapeHtml(t('remove'))}</button></div></article>`;
     }).join('') : `<p class="pack-empty subtle">${escapeHtml(t('empty'))}</p>`;
   }
   async function create(event) {
-    event.preventDefault(); const name=$('packName').value.trim(); const value=selection();
+    event.preventDefault(); const name=$('packName').value.trim();
     if(!name){notify(t('needsName'),true);$('packName').focus();return;}
+    const {value,removed}=uniqueSelection();
     if(!count(value)){notify(t('needsItems'),true);return;}
-    const pack={id:uuid(),name:name.slice(0,60),selection:value,updatedAt:new Date().toISOString()}; packs.push(pack); activeId=pack.id; write(); $('packName').value=''; render(); announce(); notify(t('created'));await cloud.addPackEvent('pack_upsert',{pack});
+    const pack={id:uuid(),name:name.slice(0,60),selection:value,updatedAt:new Date().toISOString()}; packs.push(pack); activeId=pack.id; write(); $('packName').value=''; render(); announce(); notify(withDuplicates(t('created'),removed));await cloud.addPackEvent('pack_upsert',{pack});
   }
   async function load(pack) {
-    if(!bridge.applyCharacterSelection(pack.selection||{}))return;
+    const {value,removed}=withoutDuplicates(pack.selection||{});
+    if(!bridge.applyCharacterSelection(value))return;
     const requested=pack.selection?.custom?.length||0; const applied=await custom.applySelection(pack.selection?.custom||[]);
-    activeId=pack.id; render(); notify(applied.length<requested?t('missing'):t('loaded'),applied.length<requested);
+    activeId=pack.id; render(); notify(withDuplicates(applied.length<requested?t('missing'):t('loaded'),removed),applied.length<requested);
   }
   async function update(pack) {
-    const value=selection(); if(!count(value)){notify(t('needsItems'),true);return;}
-    pack.selection=value; pack.updatedAt=new Date().toISOString(); activeId=pack.id; write(); render(); notify(t('updated'));await cloud.addPackEvent('pack_upsert',{pack});
+    const {value,removed}=uniqueSelection(); if(!count(value)){notify(t('needsItems'),true);return;}
+    pack.selection=value; pack.updatedAt=new Date().toISOString(); activeId=pack.id; write(); render(); notify(withDuplicates(t('updated'),removed));await cloud.addPackEvent('pack_upsert',{pack});
   }
   async function remove(pack) {
     if(!confirm(t('confirm',{name:pack.name})))return;
@@ -107,13 +123,14 @@
   $('openPacksButton').addEventListener('click',()=>{render();if(!$('packManager').open)$('packManager').showModal();});
   $('closePacksButton').addEventListener('click',()=>$('packManager').close());
   $('packManager').addEventListener('click',event=>{if(event.target===$('packManager'))$('packManager').close();});
-  $('packList').addEventListener('click',event=>{const action=event.target.closest('[data-pack-action]');const card=event.target.closest('[data-pack-id]');if(!action||!card)return;const pack=packs.find(item=>item.id===card.dataset.packId);if(!pack)return;if(action.dataset.packAction==='load')load(pack);else if(action.dataset.packAction==='update')update(pack);else remove(pack);});
+  $('packList').addEventListener('click',event=>{const action=event.target.closest('[data-pack-action]');const card=event.target.closest('[data-pack-id]');if(!action||!card)return;const pack=packs.find(item=>item.id===card.dataset.packId);if(!pack)return;if(action.dataset.packAction==='load')load(pack);else if(action.dataset.packAction==='play'){$('packManager').close();window.KTFFeed?.open(pack.id);}else if(action.dataset.packAction==='update')update(pack);else remove(pack);});
   document.addEventListener('ktf:selectionchange',render);
   document.addEventListener('ktf:custom-selectionchange',render);
   document.addEventListener('ktf:languagechange',render);
   cloud.subscribe(()=>{if(loadedOwner!==owner()){loadedOwner=owner();read();render();announce();}refresh().catch(()=>{});});
   window.KTFPacks={
     getPacks:()=>packs.map(pack=>({id:pack.id,name:pack.name})),
+    getSelection:id=>{const pack=packs.find(item=>item.id===id);return pack?structuredClone(pack.selection||{}):null;},
     loadPack:id=>{const pack=packs.find(item=>item.id===id);return pack?load(pack):Promise.resolve(false);}
   };
   read(); render(); refresh().catch(()=>{});

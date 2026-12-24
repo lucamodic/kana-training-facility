@@ -4,7 +4,7 @@
   const bridge = window.KTFBridge;
   const cloud = window.KTFCloud;
   const tr = (en, es) => bridge.getLanguage() === 'es' ? es : en;
-  const modules = ['KTFRomaji','KTFMeaning','KTFStudyUI','KTFCloud','KTFLearning','KTFCustomCollection','KTFPacks','KTFGrammar','KTFGrammarData','KTFReview','KTFStudyClock'];
+  const modules = ['KTFRomaji','KTFMeaning','KTFStudyUI','KTFCloud','KTFLearning','KTFCustomCollection','KTFPacks','KTFGrammar','KTFGrammarData','KTFReview','KTFStudyClock','KTFFeed'];
   let report = null;
   let checking = null;
   let preparing = false;
@@ -180,7 +180,10 @@
     cloud.subscribe(() => { if ($('progressDialog').open) check().catch(() => {}); else renderPill(); });
     navigator.serviceWorker?.addEventListener?.('controllerchange', () => check().catch(() => {}));
     render();
-    setTimeout(() => check().catch(() => {}), 1500);
+    setTimeout(async () => {
+      if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) { try { await navigator.storage?.persist?.(); } catch (_) {} }
+      check().catch(() => {});
+    }, 1500);
   }
   window.KTFOfflineReadiness = {check, prepare, getReport: () => report};
   attach();

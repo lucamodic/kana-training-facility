@@ -1,6 +1,6 @@
-const CACHE_NAME = 'kana-training-facility-offline-v33-0-travel';
+const CACHE_NAME = 'kana-training-facility-offline-v34-0-feed';
 const SHELL = [
-  './', './index.html', './romaji.js?v=33.0', './meaning.js?v=33.0', './study-ui.js?v=33.0', './styles.css?v=33.0', './app.js?v=33.0', './study-clock.js?v=33.0', './config.js?v=33.0', './cloud-sync.js?v=33.0', './learning-progress.js?v=33.0', './manga-cache.js?v=33.0', './manga-reader.js?v=33.0', './custom-collection.js?v=33.0', './packs.js?v=33.0', './mini-todo.js?v=33.0', './custom-json.js?v=33.0', './grammar-data.js?v=33.0', './grammar.js?v=33.0', './review-scheduler.js?v=33.0', './spaced-review.js?v=33.0', './offline-readiness.js?v=33.0', './manifest.webmanifest',
+  './', './index.html', './romaji.js?v=34.0', './meaning.js?v=34.0', './study-ui.js?v=34.0', './styles.css?v=34.0', './app.js?v=34.0', './study-clock.js?v=34.0', './config.js?v=34.0', './cloud-sync.js?v=34.0', './learning-progress.js?v=34.0', './manga-cache.js?v=34.0', './manga-reader.js?v=34.0', './custom-collection.js?v=34.0', './packs.js?v=34.0', './mini-todo.js?v=34.0', './custom-json.js?v=34.0', './grammar-data.js?v=34.0', './grammar.js?v=34.0', './review-scheduler.js?v=34.0', './spaced-review.js?v=34.0', './feed.js?v=34.0', './offline-readiness.js?v=34.0', './manifest.webmanifest',
   './favicon.svg', './favicon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];
@@ -11,6 +11,7 @@ const cacheable = response => response && response.ok && response.type === 'basi
 async function precache(cache) {
   const failed = [];
   await Promise.all(SHELL.map(async path => {
+    if (await cache.match(path)) return;
     try {
       const response = await fetch(new Request(path, {cache: 'reload'}));
       if (!cacheable(response)) throw new Error(String(response.status));
@@ -63,14 +64,7 @@ async function cachedShell(cache) {
   return (await cache.match(shellUrl('./index.html'))) || (await cache.match(shellUrl('./')));
 }
 async function navigate(request, cache) {
-  const network = fetch(request).then(response => {
-    if (cacheable(response)) {
-      const copy = response.clone();
-      cache.put(shellUrl('./'), copy.clone()).catch(() => {});
-      cache.put(shellUrl('./index.html'), copy).catch(() => {});
-    }
-    return response;
-  });
+  const network = fetch(request);
   const timeout = new Promise(resolve => setTimeout(resolve, NAVIGATION_TIMEOUT, null));
   try {
     const response = await Promise.race([network.catch(() => null), timeout]);

@@ -204,6 +204,7 @@ test.describe('touch selection',()=>{
 });
 test('desktop mouse drag still paints several tiles',async({page})=>{
   await page.goto('/');
+  await page.locator('#categories [data-kana="お"]').evaluate(element=>element.scrollIntoView({block:'center'}));
   const first=await page.locator('#categories [data-kana="あ"]').boundingBox();
   const last=await page.locator('#categories [data-kana="お"]').boundingBox();
   await page.mouse.move(first.x+first.width/2,first.y+first.height/2);

@@ -1,4 +1,12 @@
-# Kana Training Facility v33.0
+# Kana Training Facility v34.0
+
+### Cambios de v34.0
+
+- «Deslizá y jugá»: feed vertical sin fin con tarjetas y preguntas, y el minijuego Lluvia de caracteres. Combinan la selección actual, Custom, Travel Essentials y packs, y funcionan sin conexión.
+- Si un carácter está repetido entre Custom y las otras pestañas, los packs y el feed avisan y conservan solo la versión de Custom.
+- Los errores del feed y del minijuego quedan como repasos pendientes. El avance propio del feed se guarda por cuenta en el dispositivo y no se sincroniza.
+- El service worker ya no mezcla el HTML de una versión nueva con los archivos guardados de la anterior.
+- Recursos y caché PWA actualizados a 34.0.
 
 ### Cambios de v33.0
 
